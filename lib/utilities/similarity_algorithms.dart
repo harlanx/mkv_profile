@@ -83,8 +83,12 @@ class Similarity {
       a.length + 1,
       (_) => List<int>.filled(b.length + 1, 0),
     );
-    for (var i = 0; i <= a.length; i++) d[i][0] = i;
-    for (var j = 0; j <= b.length; j++) d[0][j] = j;
+    for (var i = 0; i <= a.length; i++) {
+      d[i][0] = i;
+    }
+    for (var j = 0; j <= b.length; j++) {
+      d[0][j] = j;
+    }
     for (var i = 1; i <= a.length; i++) {
       for (var j = 1; j <= b.length; j++) {
         final cost = a[i - 1] == b[j - 1] ? 0 : 1;
@@ -132,7 +136,9 @@ class Similarity {
     var j = 0;
     for (var i = 0; i < a.length; i++) {
       if (!aMatches[i]) continue;
-      while (!bMatches[j]) j++;
+      while (!bMatches[j]) {
+        j++;
+      }
       if (a[i] != b[j]) transpositions++;
       j++;
     }
@@ -155,8 +161,9 @@ class Similarity {
   static double tokenDice(String a, String b) {
     final left = a.split(RegExp(r'\s+')).where((s) => s.isNotEmpty).toSet();
     final right = b.split(RegExp(r'\s+')).where((s) => s.isNotEmpty).toSet();
-    if (left.isEmpty || right.isEmpty)
+    if (left.isEmpty || right.isEmpty) {
       return left.isEmpty && right.isEmpty ? 1 : 0;
+    }
     final common = left.intersection(right).length;
     return 2 * common / (left.length + right.length);
   }

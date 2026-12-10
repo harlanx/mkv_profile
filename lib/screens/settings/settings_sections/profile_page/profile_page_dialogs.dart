@@ -26,7 +26,7 @@ class NameDialog extends StatelessWidget {
             key: nameForm,
             controller: controller,
             validator: (value) {
-              if (value == null || value.isEmpty) {
+              if (value == null || value.trim().isEmpty) {
                 return l10n.nameCannotBeEmpty;
               }
               return null;

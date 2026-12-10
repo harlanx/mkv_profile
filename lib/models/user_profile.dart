@@ -243,12 +243,14 @@ class UserProfile extends ChangeNotifier {
     attachmentExtraOptions:
         attachmentExtraOptions ?? this.attachmentExtraOptions,
     defaultAudioLanguage: defaultAudioLanguage ?? this.defaultAudioLanguage,
-    audioLanguages: audioLanguages ?? this.audioLanguages,
+    audioLanguages: audioLanguages ?? List.from(this.audioLanguages),
     defaultSubtitleLanguage:
         defaultSubtitleLanguage ?? this.defaultSubtitleLanguage,
     subtitleLanguages: subtitleLanguages ?? List.from(this.subtitleLanguages),
     defaultFlagOrder: defaultFlagOrder ?? List.from(this.defaultFlagOrder),
-    modifiers: modifiers ?? List.from(this.modifiers),
+    modifiers:
+        modifiers ??
+        this.modifiers.map((modifier) => modifier.copyWith()).toList(),
     useFolderName: useFolderName ?? this.useFolderName,
   );
 
@@ -283,8 +285,8 @@ class UserProfile extends ChangeNotifier {
     this.audioExtraOptions = audioExtraOptions ?? this.audioExtraOptions;
     this.subtitleExtraOptions =
         subtitleExtraOptions ?? this.subtitleExtraOptions;
-    this.attachmentExtraOptions;
-    attachmentExtraOptions ?? this.attachmentExtraOptions;
+    this.attachmentExtraOptions =
+        attachmentExtraOptions ?? this.attachmentExtraOptions;
     this.defaultAudioLanguage =
         defaultAudioLanguage ?? this.defaultAudioLanguage;
     this.audioLanguages = audioLanguages ?? this.audioLanguages;
@@ -474,4 +476,24 @@ class TextModifier {
   factory TextModifier.fromJson(Map<String, dynamic> json) {
     return _$TextModifierFromJson(json);
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TextModifier &&
+          id == other.id &&
+          replacement == other.replacement &&
+          caseSensitive == other.caseSensitive &&
+          const DeepCollectionEquality().equals(
+            replaceables,
+            other.replaceables,
+          );
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    replacement,
+    caseSensitive,
+    const DeepCollectionEquality().hash(replaceables),
+  );
 }

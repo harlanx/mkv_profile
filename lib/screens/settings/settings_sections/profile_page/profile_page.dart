@@ -1078,12 +1078,7 @@ class ProfilePage extends StatelessWidget {
 
   void _saveChanges(BuildContext context) {
     if (isNew) {
-      editProfile.id =
-          DateTime.now().millisecondsSinceEpoch + editProfile.hashCode;
-      AppData.profiles.add(
-        editProfile.id,
-        editProfile,
-      );
+      AppData.profiles.addNew(editProfile);
     } else {
       sourceProfile.update(
         showTitleFormat: editProfile.showTitleFormat,

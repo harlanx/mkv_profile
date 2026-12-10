@@ -91,6 +91,17 @@ class UserProfilesNotifier extends ChangeNotifier {
     notifyListeners();
   }
 
+  int addNew(UserProfile profile) {
+    var id = 3;
+    while (_items.containsKey(id)) {
+      id++;
+    }
+    profile.update(id: id, isDefault: false);
+    _items[id] = profile;
+    notifyListeners();
+    return id;
+  }
+
   void remove(int id) {
     _items.remove(id);
     notifyListeners();
