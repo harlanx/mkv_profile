@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:system_theme/system_theme.dart';
-import 'package:tuple/tuple.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:flutter_acrylic/flutter_acrylic.dart';
 
@@ -146,7 +145,7 @@ class _MyAppState extends ConsumerState<MyApp>
   Widget build(BuildContext context) {
     final value = ref.watch(
       appSettingsProvider.select(
-        (settings) => Tuple4(
+        (settings) => (
           settings.accentColor,
           settings.themeMode,
           settings.windowEffect,
@@ -157,9 +156,9 @@ class _MyAppState extends ConsumerState<MyApp>
     return SystemThemeBuilder(
       builder: (context, systemAccent) {
         AppData.appSettings.currentSystemAccent = systemAccent;
-        final accentColor = value.item1;
-        final themeMode = value.item2;
-        final locale = value.item4;
+        final accentColor = value.$1;
+        final themeMode = value.$2;
+        final locale = value.$4;
 
         return FluentApp.router(
           //showPerformanceOverlay: true,

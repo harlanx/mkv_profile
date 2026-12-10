@@ -4,7 +4,6 @@ import 'package:fluent_ui/fluent_ui.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flex_color_picker/flex_color_picker.dart';
-import 'package:tuple/tuple.dart';
 
 import '../../../data/app_data.dart';
 import '../../../utilities/utilities.dart';
@@ -168,11 +167,11 @@ class PersonalizationSection extends ConsumerWidget {
                 final value = ref.watch(
                   appSettingsProvider.select(
                     (settings) =>
-                        Tuple2(settings.accentMode, settings.customAccent),
+                        (settings.accentMode, settings.customAccent),
                   ),
                 );
-                final accentMode = value.item1;
-                final customAccent = value.item2;
+                final accentMode = value.$1;
+                final customAccent = value.$2;
                 return Expander(
                   leading: const Icon(FluentIcons.color),
                   header: Text(l10n.accent),
