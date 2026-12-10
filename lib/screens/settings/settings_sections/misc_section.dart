@@ -54,7 +54,9 @@ class ToolsTile extends ConsumerWidget {
                 TextSpan(
                   text: '[${l10n.download}]',
                   style: theme.typography.bodyStrong?.copyWith(
-                    color: Colors.blue,
+                    color: theme.accentColor.defaultBrushFor(
+                      theme.brightness,
+                    ),
                     fontSize: 12,
                   ),
                   recognizer: TapGestureRecognizer()
@@ -145,7 +147,9 @@ class ToolsTile extends ConsumerWidget {
                 TextSpan(
                   text: '[${l10n.download}]',
                   style: theme.typography.bodyStrong?.copyWith(
-                    color: Colors.blue,
+                    color: theme.accentColor.defaultBrushFor(
+                      theme.brightness,
+                    ),
                     fontSize: 12,
                   ),
                   recognizer: TapGestureRecognizer()

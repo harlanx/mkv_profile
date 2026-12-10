@@ -255,7 +255,9 @@ class OutputsScreenState extends ConsumerState<OutputsScreen>
                   ),
                   maxLines: 1,
                   style: theme.typography.bodyStrong?.copyWith(
-                    color: Colors.blue,
+                    color: theme.accentColor.defaultBrushFor(
+                      theme.brightness,
+                    ),
                   ),
                 ),
               ),

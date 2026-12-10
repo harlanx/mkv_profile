@@ -211,8 +211,13 @@ class _InputTileState extends ConsumerState<InputTile> {
     final l10n = AppLocalizations.of(context);
     final notifier = listNotifier.items[widget.itemID]!;
     return Container(
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(width: 1, color: Colors.grey)),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            width: 1,
+            color: FluentTheme.of(context).resources.cardStrokeColorDefault,
+          ),
+        ),
       ),
       child: FutureBuilder<void>(
         future: storedFuture,

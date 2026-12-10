@@ -96,7 +96,9 @@ class PreferencesSection extends ConsumerWidget {
                               text: TextSpan(
                                 text: '[?]',
                                 style: theme.typography.bodyStrong?.copyWith(
-                                  color: Colors.blue,
+                                  color: theme.accentColor.defaultBrushFor(
+                                    theme.brightness,
+                                  ),
                                   fontSize: 12,
                                 ),
                                 recognizer: TapGestureRecognizer()

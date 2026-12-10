@@ -228,8 +228,15 @@ class AppSettingsNotifier extends ChangeNotifier {
     if (accentMode == AccentMode.system) {
       return _systemAccent;
     }
-    return _customAccent;
+    return _customAccentFor(_effectiveBrightness);
   }
+
+  Brightness get _effectiveBrightness => switch (themeMode) {
+    ThemeMode.light => Brightness.light,
+    ThemeMode.dark => Brightness.dark,
+    ThemeMode.system =>
+      WidgetsBinding.instance.platformDispatcher.platformBrightness,
+  };
 
   late AccentColor _systemAccent;
 
@@ -245,26 +252,20 @@ class AppSettingsNotifier extends ChangeNotifier {
     });
   }
 
-  AccentColor get _customAccent {
+  AccentColor _customAccentFor(Brightness brightness) {
     // You can create schemes using SeedColorScheme.fromSeeds or FlexSchemeColor.from
     // but they generate very different schemes.
-    // We'll just prefer SeedColorScheme since it providers more color options.
+    // Prefer SeedColorScheme because it provides more color options.
     final colorScheme = SeedColorScheme.fromSeeds(
       primaryKey: customAccent,
-      tones: FlexTones.vivid(
-        WidgetsBinding.instance.platformDispatcher.platformBrightness,
-      ),
+      tones: FlexTones.vivid(brightness),
     );
 
     final tones = FlexCorePalette.fromSeeds(
       primary: colorScheme.primary.toARGB32(),
     ).primary;
     final lighter = HSLColor.fromColor(Color(tones.get(60)));
-    final isThemeDark =
-        themeMode == ThemeMode.dark ||
-        (themeMode == ThemeMode.system &&
-            WidgetsBinding.instance.platformDispatcher.platformBrightness ==
-                Brightness.dark);
+    final isThemeDark = brightness == Brightness.dark;
     final isLighterSpec = lighter.hue >= 39.0 && lighter.hue <= 194;
     final higherSpecColor = HSLColor.fromColor(Color(tones.get(60)))
         .withSaturation(1.0)
@@ -287,89 +288,48 @@ class AppSettingsNotifier extends ChangeNotifier {
     });
   }
 
-  FluentThemeData get lightTheme => FluentThemeData(
-    brightness: Brightness.light,
-    accentColor: accentColor,
-    visualDensity: VisualDensity.standard,
-    navigationPaneTheme: NavigationPaneThemeData(
-      backgroundColor: windowEffect.value != WindowEffect.disabled
-          ? Colors.transparent
-          : null,
-    ),
-    tooltipTheme: const TooltipThemeData(
-      padding: EdgeInsets.all(8),
-      showDuration: Duration.zero,
-      waitDuration: Duration(milliseconds: 300),
-    ),
-    infoBarTheme: InfoBarThemeData(
-      decoration: (severity) {
-        late Color color;
-        final theme = FluentThemeData.light();
-        switch (severity) {
-          case InfoBarSeverity.info:
-            // Microsoft UI's InfoBar info background has transparency.
-            // Override to menu color.
-            color = theme.menuColor;
-            break;
-          case InfoBarSeverity.warning:
-            color = theme.resources.systemFillColorCautionBackground;
-            break;
-          case InfoBarSeverity.success:
-            color = theme.resources.systemFillColorSuccessBackground;
-            break;
-          case InfoBarSeverity.error:
-            color = theme.resources.systemFillColorCriticalBackground;
-            break;
-        }
-        return BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(4.0),
-          border: Border.all(color: theme.resources.cardStrokeColorDefault),
-        );
-      },
-    ),
-  );
+  FluentThemeData get lightTheme => _buildTheme(Brightness.light);
 
-  FluentThemeData get darkTheme => FluentThemeData(
-    brightness: Brightness.dark,
-    accentColor: accentColor,
-    visualDensity: VisualDensity.standard,
-    navigationPaneTheme: NavigationPaneThemeData(
-      backgroundColor: windowEffect.value != WindowEffect.disabled
-          ? Colors.transparent
-          : null,
-    ),
-    tooltipTheme: const TooltipThemeData(
-      padding: EdgeInsets.all(8),
-      showDuration: Duration.zero,
-      waitDuration: Duration(milliseconds: 300),
-    ),
-    infoBarTheme: InfoBarThemeData(
-      decoration: (severity) {
-        late Color color;
-        final theme = FluentThemeData.dark();
-        switch (severity) {
-          case InfoBarSeverity.info:
-            // Microsoft UI's InfoBar info background has transparency.
-            // Override to menu color.
-            color = theme.menuColor;
-            break;
-          case InfoBarSeverity.warning:
-            color = theme.resources.systemFillColorCautionBackground;
-            break;
-          case InfoBarSeverity.success:
-            color = theme.resources.systemFillColorSuccessBackground;
-            break;
-          case InfoBarSeverity.error:
-            color = theme.resources.systemFillColorCriticalBackground;
-            break;
-        }
-        return BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(4.0),
-          border: Border.all(color: theme.resources.cardStrokeColorDefault),
-        );
-      },
-    ),
-  );
+  FluentThemeData get darkTheme => _buildTheme(Brightness.dark);
+
+  FluentThemeData _buildTheme(Brightness brightness) {
+    final theme = FluentThemeData(
+      brightness: brightness,
+      accentColor: accentMode == AccentMode.system
+          ? accentColor
+          : _customAccentFor(brightness),
+      visualDensity: VisualDensity.standard,
+      navigationPaneTheme: NavigationPaneThemeData(
+        backgroundColor: windowEffect.value != WindowEffect.disabled
+            ? Colors.transparent
+            : null,
+      ),
+      tooltipTheme: const TooltipThemeData(
+        padding: EdgeInsets.all(8),
+        showDuration: Duration.zero,
+        waitDuration: Duration(milliseconds: 300),
+      ),
+    );
+
+    return theme.copyWith(
+      infoBarTheme: InfoBarThemeData(
+        decoration: (severity) {
+          final color = switch (severity) {
+            InfoBarSeverity.info => theme.menuColor,
+            InfoBarSeverity.warning =>
+              theme.resources.systemFillColorCautionBackground,
+            InfoBarSeverity.success =>
+              theme.resources.systemFillColorSuccessBackground,
+            InfoBarSeverity.error =>
+              theme.resources.systemFillColorCriticalBackground,
+          };
+          return BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: theme.resources.cardStrokeColorDefault),
+          );
+        },
+      ),
+    );
+  }
 }

@@ -38,7 +38,9 @@ class FolderTitleDialog extends StatelessWidget {
                       ? show.title
                       : show.directory.name.noBreakHyphen,
                   style: theme.typography.bodyStrong?.copyWith(
-                    color: season != null ? null : Colors.blue,
+                    color: season != null
+                        ? null
+                        : theme.accentColor.defaultBrushFor(theme.brightness),
                   ),
                   recognizer: season != null
                       ? null
@@ -198,7 +200,11 @@ class _VideoTitleDialogState extends State<VideoTitleDialog> {
                 TextSpan(
                   text: widget.v.mainFile.name.noBreakHyphen,
                   style:
-                      theme.typography.bodyStrong?.copyWith(color: Colors.blue),
+                      theme.typography.bodyStrong?.copyWith(
+                        color: theme.accentColor.defaultBrushFor(
+                          theme.brightness,
+                        ),
+                      ),
                   recognizer: TapGestureRecognizer()
                     ..onTap = () async {
                       await widget.v.mainFile.revealInExplorer();
@@ -310,7 +316,9 @@ class _VideoTitleDialogState extends State<VideoTitleDialog> {
                       text: TextSpan(
                         text: ' [?]',
                         style: theme.typography.bodyStrong?.copyWith(
-                          color: Colors.blue,
+                          color: theme.accentColor.defaultBrushFor(
+                            theme.brightness,
+                          ),
                         ),
                         recognizer: TapGestureRecognizer()
                           ..onTap = () async {
@@ -522,7 +530,9 @@ class _TrackDialogState extends State<TrackDialog> {
                         ].join('\n')
                       : (widget.track as AddedTrack).file.name.noBreakHyphen,
                   style: theme.typography.bodyStrong?.copyWith(
-                    color: embedded ? null : Colors.blue,
+                    color: embedded
+                        ? null
+                        : theme.accentColor.defaultBrushFor(theme.brightness),
                   ),
                   recognizer: embedded
                       ? null
@@ -582,7 +592,9 @@ class _TrackDialogState extends State<TrackDialog> {
                       text: TextSpan(
                         text: ' [?]',
                         style: theme.typography.bodyStrong?.copyWith(
-                          color: Colors.blue,
+                          color: theme.accentColor.defaultBrushFor(
+                            theme.brightness,
+                          ),
                         ),
                         recognizer: TapGestureRecognizer()
                           ..onTap = () async {
@@ -803,7 +815,9 @@ class ExtraDialog extends StatelessWidget {
                         ? (track as EmbeddedTrack).uid
                         : (track as AddedTrack).file.name.noBreakHyphen,
                     style: theme.typography.bodyStrong?.copyWith(
-                      color: embedded ? null : Colors.blue,
+                      color: embedded
+                          ? null
+                          : theme.accentColor.defaultBrushFor(theme.brightness),
                     ),
                     recognizer: embedded
                         ? null
@@ -859,7 +873,11 @@ class ExtraDialog extends StatelessWidget {
                           text: TextSpan(
                             text: ' [?]',
                             style: theme.typography.bodyStrong?.copyWith(
-                              color: embedded ? null : Colors.blue,
+                              color: embedded
+                                  ? null
+                                  : theme.accentColor.defaultBrushFor(
+                                      theme.brightness,
+                                    ),
                             ),
                             recognizer: TapGestureRecognizer()
                               ..onTap = () async {

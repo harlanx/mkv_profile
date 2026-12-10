@@ -435,7 +435,9 @@ class ProfilePage extends StatelessWidget {
                                           text: ' [?]',
                                           style: theme.typography.bodyStrong
                                               ?.copyWith(
-                                            color: Colors.blue,
+                                            color: theme.accentColor.defaultBrushFor(
+                                              theme.brightness,
+                                            ),
                                           ),
                                           recognizer: TapGestureRecognizer()
                                             ..onTap = () async {
@@ -489,7 +491,9 @@ class ProfilePage extends StatelessWidget {
                                           text: ' [?]',
                                           style: theme.typography.bodyStrong
                                               ?.copyWith(
-                                            color: Colors.blue,
+                                            color: theme.accentColor.defaultBrushFor(
+                                              theme.brightness,
+                                            ),
                                           ),
                                           recognizer: TapGestureRecognizer()
                                             ..onTap = () async {
@@ -543,7 +547,9 @@ class ProfilePage extends StatelessWidget {
                                           text: ' [?]',
                                           style: theme.typography.bodyStrong
                                               ?.copyWith(
-                                            color: Colors.blue,
+                                            color: theme.accentColor.defaultBrushFor(
+                                              theme.brightness,
+                                            ),
                                           ),
                                           recognizer: TapGestureRecognizer()
                                             ..onTap = () async {
@@ -598,7 +604,9 @@ class ProfilePage extends StatelessWidget {
                                           text: ' [?]',
                                           style: theme.typography.bodyStrong
                                               ?.copyWith(
-                                            color: Colors.blue,
+                                            color: theme.accentColor.defaultBrushFor(
+                                              theme.brightness,
+                                            ),
                                           ),
                                           recognizer: TapGestureRecognizer()
                                             ..onTap = () async {
