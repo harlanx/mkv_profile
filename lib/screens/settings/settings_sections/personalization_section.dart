@@ -2,27 +2,24 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart' as mt;
 import 'package:fluent_ui/fluent_ui.dart';
 
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flex_color_picker/flex_color_picker.dart';
 import 'package:tuple/tuple.dart';
 
 import '../../../data/app_data.dart';
 import '../../../utilities/utilities.dart';
 
-class PersonalizationSection extends StatelessWidget {
+class PersonalizationSection extends ConsumerWidget {
   const PersonalizationSection({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = FluentTheme.of(context);
     final l10n = AppLocalizations.of(context);
 
     return InfoLabel(
       label: l10n.personalization,
-      labelStyle: const TextStyle(
-        fontWeight: FontWeight.w600,
-        fontSize: 20,
-      ),
+      labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 20),
       child: Padding(
         padding: const EdgeInsets.only(bottom: 20.0),
         child: Column(
@@ -30,22 +27,25 @@ class PersonalizationSection extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Card(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16.0,
+                vertical: 8.0,
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   const Icon(FluentIcons.globe),
                   const SizedBox(width: 6),
-                  Text(
-                    l10n.language,
-                    style: theme.typography.body,
-                  ),
+                  Text(l10n.language, style: theme.typography.body),
                   const Spacer(),
-                  Selector<AppSettingsNotifier, Locale>(
-                    selector: (p0, p1) => p1.locale,
-                    builder: (context, value, child) {
+                  Consumer(
+                    builder: (context, ref, child) {
+                      final value = ref.watch(
+                        appSettingsProvider.select(
+                          (settings) => settings.locale,
+                        ),
+                      );
                       return ComboBox<Locale>(
                         value: value,
                         items: [
@@ -56,7 +56,8 @@ class PersonalizationSection extends StatelessWidget {
                                 text: TextSpan(
                                   text: locale.flagEmoji,
                                   style: theme.typography.body?.copyWith(
-                                      fontFamily: 'NotoColorEmojiWindows'),
+                                    fontFamily: 'NotoColorEmojiWindows',
+                                  ),
                                   children: [
                                     TextSpan(
                                       text: ' ${locale.name}',
@@ -69,9 +70,7 @@ class PersonalizationSection extends StatelessWidget {
                         ],
                         onChanged: (value) {
                           if (value != null) {
-                            context
-                                .read<AppSettingsNotifier>()
-                                .setLocale(value);
+                            ref.read(appSettingsProvider).setLocale(value);
                           }
                         },
                       );
@@ -80,9 +79,11 @@ class PersonalizationSection extends StatelessWidget {
                 ],
               ),
             ),
-            Selector<AppSettingsNotifier, ThemeMode>(
-              selector: (p0, p1) => p1.themeMode,
-              builder: (context, value, child) {
+            Consumer(
+              builder: (context, ref, child) {
+                final value = ref.watch(
+                  appSettingsProvider.select((settings) => settings.themeMode),
+                );
                 return Expander(
                   leading: const Icon(FluentIcons.circle_half_full),
                   header: Text(l10n.theme),
@@ -100,21 +101,23 @@ class PersonalizationSection extends StatelessWidget {
                             content: Text(mode.name.titleCased),
                             checked: value == mode,
                             onChanged: (value) async {
-                              context
-                                  .read<AppSettingsNotifier>()
-                                  .setThemeMode(mode);
-                              WidgetsBinding.instance
-                                  .addPostFrameCallback((_) async {
+                              ref.read(appSettingsProvider).setThemeMode(mode);
+                              WidgetsBinding.instance.addPostFrameCallback((
+                                _,
+                              ) async {
                                 await Future.delayed(
-                                    const Duration(milliseconds: 150),
-                                    () async {
-                                  if (context.mounted) {
-                                    await context
-                                        .read<AppSettingsNotifier>()
-                                        .setWindowEffect(context,
-                                            AppData.appSettings.windowEffect);
-                                  }
-                                });
+                                  const Duration(milliseconds: 150),
+                                  () async {
+                                    if (context.mounted) {
+                                      await ref
+                                          .read(appSettingsProvider)
+                                          .setWindowEffect(
+                                            context,
+                                            AppData.appSettings.windowEffect,
+                                          );
+                                    }
+                                  },
+                                );
                               });
                             },
                           ),
@@ -124,9 +127,13 @@ class PersonalizationSection extends StatelessWidget {
                 );
               },
             ),
-            Selector<AppSettingsNotifier, WindowsFluentEffect>(
-              selector: (p0, p1) => p1.windowEffect,
-              builder: (context, value, child) {
+            Consumer(
+              builder: (context, ref, child) {
+                final value = ref.watch(
+                  appSettingsProvider.select(
+                    (settings) => settings.windowEffect,
+                  ),
+                );
                 return Expander(
                   leading: const Icon(FluentIcons.format_painter),
                   header: Text(l10n.windowEffect),
@@ -144,8 +151,8 @@ class PersonalizationSection extends StatelessWidget {
                             content: Text(e.name.titleCased),
                             checked: value == e,
                             onChanged: (value) async {
-                              await context
-                                  .read<AppSettingsNotifier>()
+                              await ref
+                                  .read(appSettingsProvider)
                                   .setWindowEffect(context, e);
                             },
                           ),
@@ -156,9 +163,14 @@ class PersonalizationSection extends StatelessWidget {
                 );
               },
             ),
-            Selector<AppSettingsNotifier, Tuple2<AccentMode, Color>>(
-              selector: (p0, p1) => Tuple2(p1.accentMode, p1.customAccent),
-              builder: (context, value, child) {
+            Consumer(
+              builder: (context, ref, child) {
+                final value = ref.watch(
+                  appSettingsProvider.select(
+                    (settings) =>
+                        Tuple2(settings.accentMode, settings.customAccent),
+                  ),
+                );
                 final accentMode = value.item1;
                 final customAccent = value.item2;
                 return Expander(
@@ -166,10 +178,7 @@ class PersonalizationSection extends StatelessWidget {
                   header: Text(l10n.accent),
                   trailing: Card(
                     backgroundColor: theme.accentColor,
-                    child: const SizedBox(
-                      height: 4,
-                      width: 4,
-                    ),
+                    child: const SizedBox(height: 4, width: 4),
                   ),
                   content: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -194,8 +203,8 @@ class PersonalizationSection extends StatelessWidget {
                             ),
                             onChanged: (val) {
                               if (val != null) {
-                                context
-                                    .read<AppSettingsNotifier>()
+                                ref
+                                    .read(appSettingsProvider)
                                     .setAccentMode(val);
                               }
                             },
@@ -214,8 +223,9 @@ class PersonalizationSection extends StatelessWidget {
                             Flexible(
                               child: Builder(
                                 builder: (context) {
-                                  final color =
-                                      HSLColor.fromColor(theme.accentColor);
+                                  final color = HSLColor.fromColor(
+                                    theme.accentColor,
+                                  );
                                   return Text(
                                     'H:${color.hue.toStringAsFixed(2)} S:${color.saturation} L:${color.lightness.toStringAsFixed(2)}',
                                     maxLines: 1,
@@ -253,8 +263,8 @@ class PersonalizationSection extends StatelessWidget {
                                 ColorPickerType.wheel: true,
                               },
                               onColorChanged: (val) {
-                                context
-                                    .read<AppSettingsNotifier>()
+                                ref
+                                    .read(appSettingsProvider)
                                     .setAccentColor(val);
                               },
                             ),

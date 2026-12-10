@@ -2,21 +2,22 @@ import 'package:material_ui/material_ui.dart' show Material;
 import 'package:fluent_ui/fluent_ui.dart';
 
 import 'package:pluto_grid_plus/pluto_grid_plus.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/app_data.dart';
 import '../../services/app_services.dart';
 import '../../utilities/utilities.dart';
 
-class TasksScreen extends StatefulWidget {
+class TasksScreen extends ConsumerStatefulWidget {
   const TasksScreen({super.key});
 
   @override
-  State<TasksScreen> createState() => TasksScreenState();
+  ConsumerState<TasksScreen> createState() => TasksScreenState();
 }
 
-class TasksScreenState extends State<TasksScreen> with WidgetsBindingObserver {
-  late final tasks = context.watch<TaskListNotifier>();
+class TasksScreenState extends ConsumerState<TasksScreen>
+    with WidgetsBindingObserver {
+  late final tasks = AppData.tasks;
   late final PlutoGridStateManager _manager;
   final List<PlutoColumn> _columns = [];
   final List<PlutoRow> _rows = [];
@@ -42,14 +43,16 @@ class TasksScreenState extends State<TasksScreen> with WidgetsBindingObserver {
 
   @override
   void didChangePlatformBrightness() {
-    _manager
-        .setConfiguration(_plutoConfig(context, AppData.appSettings.themeMode));
+    _manager.setConfiguration(
+      _plutoConfig(context, AppData.appSettings.themeMode),
+    );
     _manager.notifyListeners();
     super.didChangePlatformBrightness();
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(taskListProvider);
     final l10n = AppLocalizations.of(context);
 
     return ScaffoldPage(
@@ -62,13 +65,14 @@ class TasksScreenState extends State<TasksScreen> with WidgetsBindingObserver {
                 overflowItemAlignment: MainAxisAlignment.end,
                 primaryItems: [
                   CommandBarButton(
-                      icon: const Icon(FluentIcons.combine),
-                      label: Text(l10n.startTasks),
-                      onPressed: _enableButtons
-                          ? () {
-                              ShowMerger.start(tasks);
-                            }
-                          : null),
+                    icon: const Icon(FluentIcons.combine),
+                    label: Text(l10n.startTasks),
+                    onPressed: _enableButtons
+                        ? () {
+                            ShowMerger.start(tasks);
+                          }
+                        : null,
+                  ),
                   CommandBarButton(
                     icon: const Icon(FluentIcons.delete),
                     label: Text(l10n.remove),
@@ -198,20 +202,23 @@ class TasksScreenState extends State<TasksScreen> with WidgetsBindingObserver {
         enableContextMenu: false,
         renderer: (rendererContext) {
           final int id = rendererContext.cell.value;
-          return ChangeNotifierProvider.value(
-            value: tasks.items[id],
-            builder: (context, child) {
-              final tn = context.watch<TaskNotifier>();
-              return Align(
-                alignment: AlignmentDirectional.center,
-                child: Text(
-                  '${tn.progress.toStringAsFixed(2)}%',
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.fade,
-                ),
-              );
-            },
+          final task = tasks.items[id]!;
+          return ProviderScope(
+            overrides: [currentTaskProvider.overrideWithValue(task)],
+            child: Consumer(
+              builder: (context, ref, child) {
+                final tn = ref.watch(currentTaskProvider);
+                return Align(
+                  alignment: AlignmentDirectional.center,
+                  child: Text(
+                    '${tn.progress.toStringAsFixed(2)}%',
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.fade,
+                  ),
+                );
+              },
+            ),
           );
         },
       ),
@@ -226,7 +233,7 @@ class TasksScreenState extends State<TasksScreen> with WidgetsBindingObserver {
             cells: {
               'show': PlutoCell(value: e.key),
               'profile': PlutoCell(value: e.key),
-              'progress': PlutoCell(value: e.key)
+              'progress': PlutoCell(value: e.key),
             },
           ),
         ),
@@ -244,20 +251,26 @@ class TasksScreenState extends State<TasksScreen> with WidgetsBindingObserver {
 
   // Theme styling
   PlutoGridConfiguration _plutoConfig(
-      BuildContext context, ThemeMode themeMode) {
+    BuildContext context,
+    ThemeMode themeMode,
+  ) {
     final theme = FluentTheme.of(context);
 
     if (themeMode == ThemeMode.dark ||
         (themeMode == ThemeMode.system &&
             WidgetsBinding
-                .instance.platformDispatcher.platformBrightness.isDark)) {
+                .instance
+                .platformDispatcher
+                .platformBrightness
+                .isDark)) {
       return PlutoGridConfiguration.dark(
         enableMoveHorizontalInEditing: false,
         style: PlutoGridStyleConfig.dark(
           rowColor: Colors.transparent,
           activatedColor: theme.resources.cardStrokeColorDefaultSolid,
-          activatedBorderColor:
-              theme.accentColor.defaultBrushFor(theme.brightness),
+          activatedBorderColor: theme.accentColor.defaultBrushFor(
+            theme.brightness,
+          ),
           gridBackgroundColor: Colors.transparent,
           gridBorderColor: Colors.transparent,
         ),
@@ -268,8 +281,9 @@ class TasksScreenState extends State<TasksScreen> with WidgetsBindingObserver {
       style: PlutoGridStyleConfig(
         rowColor: Colors.transparent,
         activatedColor: theme.resources.cardStrokeColorDefault,
-        activatedBorderColor:
-            theme.accentColor.defaultBrushFor(theme.brightness),
+        activatedBorderColor: theme.accentColor.defaultBrushFor(
+          theme.brightness,
+        ),
         gridBackgroundColor: Colors.transparent,
         gridBorderColor: Colors.transparent,
       ),

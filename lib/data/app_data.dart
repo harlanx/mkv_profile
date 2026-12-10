@@ -16,6 +16,7 @@ import 'tasks_notifier.dart';
 import 'output_notifier.dart';
 
 export 'page_notifier.dart';
+export 'app_providers.dart';
 export 'app_settings_notifier.dart';
 export 'show_notifier.dart';
 export 'tasks_notifier.dart';

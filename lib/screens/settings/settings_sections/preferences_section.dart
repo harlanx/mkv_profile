@@ -1,7 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:fluent_ui/fluent_ui.dart';
 
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:win32/win32.dart';
@@ -13,21 +13,18 @@ import '../../../utilities/utilities.dart';
 import '../settings_screen_dialogs.dart';
 import 'profile_page/profile_page.dart';
 
-class PreferencesSection extends StatelessWidget {
+class PreferencesSection extends ConsumerWidget {
   const PreferencesSection({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final profiles = context.watch<UserProfilesNotifier>();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profiles = ref.watch(userProfilesProvider);
     final theme = FluentTheme.of(context);
     final l10n = AppLocalizations.of(context);
 
     return InfoLabel(
       label: l10n.preferences,
-      labelStyle: const TextStyle(
-        fontWeight: FontWeight.w600,
-        fontSize: 20,
-      ),
+      labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 20),
       child: Padding(
         padding: const EdgeInsets.only(bottom: 20.0),
         child: Column(
@@ -35,24 +32,27 @@ class PreferencesSection extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Card(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16.0,
+                vertical: 8.0,
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   const Icon(FluentIcons.fabric_folder_search),
                   const SizedBox(width: 6),
-                  Text(
-                    l10n.directoryScanLimit,
-                    style: theme.typography.body,
-                  ),
+                  Text(l10n.directoryScanLimit, style: theme.typography.body),
                   const Spacer(),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 150),
-                    child: Selector<AppSettingsNotifier, int>(
-                      selector: (p0, p1) => p1.recursiveLimit,
-                      builder: (context, value, child) {
+                    child: Consumer(
+                      builder: (context, ref, child) {
+                        final value = ref.watch(
+                          appSettingsProvider.select(
+                            (settings) => settings.recursiveLimit,
+                          ),
+                        );
                         return NumberBox<int>(
                           value: value,
                           mode: SpinButtonPlacementMode.compact,
@@ -62,8 +62,8 @@ class PreferencesSection extends StatelessWidget {
                           max: 150,
                           onChanged: (value) {
                             if (value != null) {
-                              context
-                                  .read<AppSettingsNotifier>()
+                              ref
+                                  .read(appSettingsProvider)
                                   .setRecursiveLimit(value);
                             }
                           },
@@ -75,8 +75,10 @@ class PreferencesSection extends StatelessWidget {
               ),
             ),
             Card(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16.0,
+                vertical: 8.0,
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -116,9 +118,13 @@ class PreferencesSection extends StatelessWidget {
                   const Spacer(),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 150),
-                    child: Selector<AppSettingsNotifier, int>(
-                      selector: (p0, p1) => p1.maximumProcess,
-                      builder: (context, value, child) {
+                    child: Consumer(
+                      builder: (context, ref, child) {
+                        final value = ref.watch(
+                          appSettingsProvider.select(
+                            (settings) => settings.maximumProcess,
+                          ),
+                        );
                         return NumberBox<int>(
                           value: value,
                           mode: SpinButtonPlacementMode.compact,
@@ -128,8 +134,8 @@ class PreferencesSection extends StatelessWidget {
                           max: 30,
                           onChanged: (value) {
                             if (value != null) {
-                              context
-                                  .read<AppSettingsNotifier>()
+                              ref
+                                  .read(appSettingsProvider)
                                   .setMaximumProcess(value);
                             }
                           },
@@ -141,8 +147,10 @@ class PreferencesSection extends StatelessWidget {
               ),
             ),
             Card(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16.0,
+                vertical: 8.0,
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -151,9 +159,13 @@ class PreferencesSection extends StatelessWidget {
                   const SizedBox(width: 6),
                   Text.rich(TextSpan(text: l10n.textAlgorithmSubstitute)),
                   const Spacer(),
-                  Selector<AppSettingsNotifier, MatchingAlgorithm>(
-                    selector: (p0, p1) => p1.textMatchingAlgorithm,
-                    builder: (context, value, child) {
+                  Consumer(
+                    builder: (context, ref, child) {
+                      final value = ref.watch(
+                        appSettingsProvider.select(
+                          (settings) => settings.textMatchingAlgorithm,
+                        ),
+                      );
                       return ComboBox<MatchingAlgorithm>(
                         value: value,
                         items: List.from(
@@ -166,8 +178,8 @@ class PreferencesSection extends StatelessWidget {
                         ),
                         onChanged: (value) {
                           if (value != null) {
-                            context
-                                .read<AppSettingsNotifier>()
+                            ref
+                                .read(appSettingsProvider)
                                 .setTextAlgorithm(value);
                           }
                         },
@@ -195,9 +207,7 @@ class PreferencesSection extends StatelessWidget {
                     onPressed: () async {
                       final XFile? file = await openFile(
                         acceptedTypeGroups: [
-                          const XTypeGroup(
-                            extensions: ['json'],
-                          ),
+                          const XTypeGroup(extensions: ['json']),
                         ],
                       );
                       if (file != null) {
@@ -213,9 +223,7 @@ class PreferencesSection extends StatelessWidget {
                             'MKVProfile_${DateFormat('MMddy_HmsSSS').format(DateTime.now())}',
                         initialDirectory: FOLDERID_Downloads,
                         acceptedTypeGroups: [
-                          const XTypeGroup(
-                            extensions: ['json'],
-                          ),
+                          const XTypeGroup(extensions: ['json']),
                         ],
                         confirmButtonText: l10n.save,
                       );
@@ -247,7 +255,8 @@ class PreferencesSection extends StatelessWidget {
                       final int? profileID = await showDialog<int?>(
                         context: context,
                         builder: (context) => CreateProfileDialog(
-                            templates: profiles.items.values.toList()),
+                          templates: profiles.items.values.toList(),
+                        ),
                       );
                       if (context.mounted && profileID != null) {
                         await Navigator.push(
@@ -269,69 +278,68 @@ class PreferencesSection extends StatelessWidget {
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: List.from(
-                  profiles.items.values.map(
-                    (p) {
-                      final isDefault = p.isDefault;
-                      return Card(
-                        padding: const EdgeInsets.only(left: 8.0, right: 4.0),
-                        borderRadius: BorderRadius.circular(4),
-                        child: ListTile(
-                          title: Text(p.name),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                icon: const Icon(FluentIcons.edit),
-                                onPressed: !isDefault
-                                    ? () {
-                                        Navigator.push(
-                                          context,
-                                          FluentPageRoute(
-                                            builder: (context) {
-                                              return ProfilePage(
-                                                sourceProfile: p,
-                                                isNew: false,
-                                              );
-                                            },
-                                          ),
-                                        );
-                                      }
-                                    : null,
-                              ),
-                              const SizedBox(width: 6),
-                              IconButton(
-                                icon: const Icon(FluentIcons.delete),
-                                onPressed: !isDefault
-                                    ? () async {
-                                        await showDialog<bool>(
-                                            context: context,
-                                            builder: (context) {
-                                              return DeleteDialog(
-                                                  l10n.profile, p.name);
-                                            }).then(
-                                          (value) {
-                                            if ((value ?? false) &&
-                                                context.mounted) {
-                                              // Set profile to none if it's assigned to anything before it gets deleted.
-                                              context
-                                                  .read<ShowListNotifier>()
-                                                  .modifiedProfile(p);
-                                              context
-                                                  .read<TaskListNotifier>()
-                                                  .modifiedProfile(p);
-                                              profiles.remove(p.id);
-                                            }
+                  profiles.items.values.map((p) {
+                    final isDefault = p.isDefault;
+                    return Card(
+                      padding: const EdgeInsets.only(left: 8.0, right: 4.0),
+                      borderRadius: BorderRadius.circular(4),
+                      child: ListTile(
+                        title: Text(p.name),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(FluentIcons.edit),
+                              onPressed: !isDefault
+                                  ? () {
+                                      Navigator.push(
+                                        context,
+                                        FluentPageRoute(
+                                          builder: (context) {
+                                            return ProfilePage(
+                                              sourceProfile: p,
+                                              isNew: false,
+                                            );
                                           },
-                                        );
-                                      }
-                                    : null,
-                              ),
-                            ],
-                          ),
+                                        ),
+                                      );
+                                    }
+                                  : null,
+                            ),
+                            const SizedBox(width: 6),
+                            IconButton(
+                              icon: const Icon(FluentIcons.delete),
+                              onPressed: !isDefault
+                                  ? () async {
+                                      await showDialog<bool>(
+                                        context: context,
+                                        builder: (context) {
+                                          return DeleteDialog(
+                                            l10n.profile,
+                                            p.name,
+                                          );
+                                        },
+                                      ).then((value) {
+                                        if ((value ?? false) &&
+                                            context.mounted) {
+                                          // Set profile to none if it's assigned to anything before it gets deleted.
+                                          ref
+                                              .read(showListProvider)
+                                              .modifiedProfile(p);
+                                          ref
+                                              .read(taskListProvider)
+                                              .modifiedProfile(p);
+                                          profiles.remove(p.id);
+                                        }
+                                      });
+                                    }
+                                  : null,
+                            ),
+                          ],
                         ),
-                      );
-                    },
-                  ),
+                      ),
+                    );
+                  }),
                 ),
               ),
             ),

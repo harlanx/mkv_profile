@@ -1,7 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:fluent_ui/fluent_ui.dart';
 
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:file_selector/file_selector.dart';
@@ -11,38 +11,32 @@ import '../../../services/app_services.dart';
 import '../../../utilities/utilities.dart';
 import '../settings_screen_dialogs.dart';
 
-class MiscSection extends StatelessWidget {
+class MiscSection extends ConsumerWidget {
   const MiscSection({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return InfoLabel(
       label: l10n.misc,
-      labelStyle: const TextStyle(
-        fontWeight: FontWeight.w600,
-        fontSize: 20,
-      ),
+      labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 20),
       child: Padding(
         padding: const EdgeInsets.only(bottom: 20.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
-          children: [
-            const ToolsTile(),
-            AboutTile(),
-          ],
+          children: [const ToolsTile(), AboutTile()],
         ),
       ),
     );
   }
 }
 
-class ToolsTile extends StatelessWidget {
+class ToolsTile extends ConsumerWidget {
   const ToolsTile({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = FluentTheme.of(context);
     final l10n = AppLocalizations.of(context);
 
@@ -70,13 +64,17 @@ class ToolsTile extends StatelessWidget {
                         await launchUrl(Uri.parse(url));
                       }
                     },
-                )
+                ),
               ],
             ),
           ),
-          Selector<AppSettingsNotifier, String>(
-            selector: (p0, p1) => p1.mediaInfoPath,
-            builder: (context, value, child) {
+          Consumer(
+            builder: (context, ref, child) {
+              final value = ref.watch(
+                appSettingsProvider.select(
+                  (settings) => settings.mediaInfoPath,
+                ),
+              );
               return Row(
                 children: [
                   Flexible(
@@ -115,8 +113,8 @@ class ToolsTile extends StatelessWidget {
                                     ],
                                   ).then((file) async {
                                     if (file != null && context.mounted) {
-                                      await context
-                                          .read<AppSettingsNotifier>()
+                                      await ref
+                                          .read(appSettingsProvider)
                                           .updateMediaInfoPath(file.path);
                                     }
                                   });
@@ -130,8 +128,8 @@ class ToolsTile extends StatelessWidget {
                     child: IconButton(
                       icon: const Icon(FluentIcons.reset),
                       onPressed: () async {
-                        await context
-                            .read<AppSettingsNotifier>()
+                        await ref
+                            .read(appSettingsProvider)
                             .updateMediaInfoPath(AppData.defaultMediaInfoPath);
                       },
                     ),
@@ -146,8 +144,10 @@ class ToolsTile extends StatelessWidget {
               children: [
                 TextSpan(
                   text: '[${l10n.download}]',
-                  style: theme.typography.bodyStrong
-                      ?.copyWith(color: Colors.blue, fontSize: 12),
+                  style: theme.typography.bodyStrong?.copyWith(
+                    color: Colors.blue,
+                    fontSize: 12,
+                  ),
                   recognizer: TapGestureRecognizer()
                     ..onTap = () async {
                       const url = AppData.mkvmergeURL;
@@ -159,9 +159,11 @@ class ToolsTile extends StatelessWidget {
               ],
             ),
           ),
-          Selector<AppSettingsNotifier, String>(
-            selector: (p0, p1) => p1.mkvMergePath,
-            builder: (context, value, child) {
+          Consumer(
+            builder: (context, ref, child) {
+              final value = ref.watch(
+                appSettingsProvider.select((settings) => settings.mkvMergePath),
+              );
               return Row(
                 children: [
                   Flexible(
@@ -196,12 +198,12 @@ class ToolsTile extends StatelessWidget {
                                       const XTypeGroup(
                                         label: 'mkvmerge',
                                         extensions: ['exe'],
-                                      )
+                                      ),
                                     ],
                                   ).then((file) async {
                                     if (file != null && context.mounted) {
-                                      await context
-                                          .read<AppSettingsNotifier>()
+                                      await ref
+                                          .read(appSettingsProvider)
                                           .updateMkvMergePath(file.path);
                                     }
                                   });
@@ -215,8 +217,8 @@ class ToolsTile extends StatelessWidget {
                     child: IconButton(
                       icon: const Icon(FluentIcons.reset),
                       onPressed: () async {
-                        await context
-                            .read<AppSettingsNotifier>()
+                        await ref
+                            .read(appSettingsProvider)
                             .updateMkvMergePath(AppData.defaultMKVMergePath);
                       },
                     ),
@@ -257,8 +259,9 @@ class AboutTile extends StatelessWidget {
                             appUpdate.isModifiersOutdated) {
                           if (!context.mounted) return;
                           final wantDownload = await showDialog<bool>(
-                              context: context,
-                              builder: (context) => NewUpdateDialog(appUpdate));
+                            context: context,
+                            builder: (context) => NewUpdateDialog(appUpdate),
+                          );
                           if (wantDownload ?? false) {
                             if (appUpdate.isOutdated) {
                               final url = Uri.parse(appUpdate.info['html_url']);
@@ -266,7 +269,8 @@ class AboutTile extends StatelessWidget {
                             }
                             if (appUpdate.isModifiersOutdated) {
                               AppData.profiles.updateDefaultModifiers(
-                                  appUpdate.modifiersInfo);
+                                appUpdate.modifiersInfo,
+                              );
                               if (!context.mounted) return;
                               await displayInfoBar(
                                 context,
@@ -317,7 +321,7 @@ class AboutTile extends StatelessWidget {
                       child: const ProgressRing(),
                     )
                   else
-                    const Icon(FluentIcons.history)
+                    const Icon(FluentIcons.history),
                 ],
                 const SizedBox(width: 8),
                 Text(l10n.checkUpdate),
@@ -369,10 +373,7 @@ class AboutTile extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                'GitHub: ',
-                style: theme.typography.bodyStrong,
-              ),
+              Text('GitHub: ', style: theme.typography.bodyStrong),
               MouseRegion(
                 cursor: SystemMouseCursors.click,
                 child: GestureDetector(
@@ -382,10 +383,7 @@ class AboutTile extends StatelessWidget {
                       await launchUrl(Uri.parse(url));
                     }
                   },
-                  child: Image.asset(
-                    'assets/icons/mkv_profile.png',
-                    width: 64,
-                  ),
+                  child: Image.asset('assets/icons/mkv_profile.png', width: 64),
                 ),
               ),
             ],
@@ -394,10 +392,7 @@ class AboutTile extends StatelessWidget {
             padding: EdgeInsets.symmetric(vertical: 12.0),
             child: Divider(),
           ),
-          Text(
-            l10n.appDescription,
-            style: theme.typography.body,
-          ),
+          Text(l10n.appDescription, style: theme.typography.body),
         ],
       ),
     );

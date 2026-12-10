@@ -4,7 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart' as mt;
 import 'package:flutter/services.dart';
 
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../data/app_data.dart';
@@ -68,11 +68,11 @@ class ProfilePage extends StatelessWidget {
       },
       child: NavigationView(
         appBar: FluentAppBar(context: context),
-        content: ChangeNotifierProvider<UserProfile>.value(
-          value: editProfile,
-          builder: (context, child) {
-            return Consumer<UserProfile>(
-              builder: (context, profile, child) {
+        content: ProviderScope(
+          overrides: [currentUserProfileProvider.overrideWithValue(editProfile)],
+          child: Consumer(
+            builder: (context, ref, child) {
+              final profile = ref.watch(currentUserProfileProvider);
                 return ScaffoldPage(
                   padding: EdgeInsets.zero,
                   header: CommandBarCard(
@@ -1025,8 +1025,7 @@ class ProfilePage extends StatelessWidget {
                   ),
                 );
               },
-            );
-          },
+          ),
         ),
       ),
     );

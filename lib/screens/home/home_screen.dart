@@ -3,7 +3,7 @@ import 'package:fluent_ui/fluent_ui.dart';
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:multi_split_view/multi_split_view.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_selector/file_selector.dart';
 
 import '../../data/app_data.dart';
@@ -14,7 +14,7 @@ import 'home_screen_dialogs.dart';
 
 final _selectedID = ValueNotifier<int?>(null);
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends ConsumerWidget {
   HomeScreen({super.key});
   final _isDragging = ValueNotifier<bool>(false);
 
@@ -23,10 +23,8 @@ class HomeScreen extends StatelessWidget {
       Area(
         size: AppData.appSettings.folderPanelWidth,
         min: 300,
-        builder: (context, area) => InputPanel(
-          isDragging: _isDragging,
-          selectedID: _selectedID,
-        ),
+        builder: (context, area) =>
+            InputPanel(isDragging: _isDragging, selectedID: _selectedID),
       ),
       Area(
         size: AppData.appSettings.infoPanelWidth,
@@ -37,16 +35,16 @@ class HomeScreen extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return ScaffoldPage(
       padding: EdgeInsets.zero,
       header: HomeScreenMenuBar(selectedID: _selectedID),
-      content: _buildBody(context),
+      content: _buildBody(context, ref),
     );
   }
 
-  Widget _buildBody(BuildContext context) {
-    final showList = context.watch<ShowListNotifier>();
+  Widget _buildBody(BuildContext context, WidgetRef ref) {
+    final showList = ref.watch(showListProvider);
     final theme = FluentTheme.of(context);
     final l10n = AppLocalizations.of(context);
 
@@ -64,7 +62,9 @@ class HomeScreen extends StatelessWidget {
             return Container(
               padding: const EdgeInsets.all(5.0),
               color: dragging
-                  ? theme.resources.textFillColorDisabled.withValues(alpha: 0.15)
+                  ? theme.resources.textFillColorDisabled.withValues(
+                      alpha: 0.15,
+                    )
                   : null,
               child: Center(
                 child: Text(
@@ -90,9 +90,7 @@ class HomeScreen extends StatelessWidget {
           return Divider(
             direction: Axis.vertical,
             style: DividerThemeData(
-              decoration: BoxDecoration(
-                color: theme.cardColor,
-              ),
+              decoration: BoxDecoration(color: theme.cardColor),
             ),
           );
         },
@@ -108,11 +106,7 @@ class HomeScreen extends StatelessWidget {
 }
 
 class InputPanel extends StatelessWidget {
-  InputPanel({
-    super.key,
-    required this.isDragging,
-    required this.selectedID,
-  });
+  InputPanel({super.key, required this.isDragging, required this.selectedID});
 
   final ScrollController _controller = ScrollController();
   final ValueNotifier<bool> isDragging;
@@ -122,8 +116,9 @@ class InputPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = FluentTheme.of(context);
 
-    return Consumer<ShowListNotifier>(
-      builder: (context, listNotifier, child) {
+    return Consumer(
+      builder: (context, ref, child) {
+        final listNotifier = ref.watch(showListProvider);
         return DropTarget(
           onDragEntered: (detail) => isDragging.value = true,
           onDragExited: (detail) => isDragging.value = false,
@@ -137,10 +132,13 @@ class InputPanel extends StatelessWidget {
                 margin: const EdgeInsets.all(5.0),
                 decoration: ShapeDecoration(
                   color: dragging
-                      ? theme.resources.textFillColorDisabled.withValues(alpha: 0.15)
+                      ? theme.resources.textFillColorDisabled.withValues(
+                          alpha: 0.15,
+                        )
                       : null,
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(4.0)),
+                    borderRadius: BorderRadius.circular(4.0),
+                  ),
                 ),
                 child: Scrollbar(
                   controller: _controller,
@@ -182,7 +180,7 @@ class InputPanel extends StatelessWidget {
   }
 }
 
-class InputTile extends StatefulWidget {
+class InputTile extends ConsumerStatefulWidget {
   const InputTile({
     super.key,
     required this.listNotifier,
@@ -195,10 +193,10 @@ class InputTile extends StatefulWidget {
   final int itemID;
 
   @override
-  State<InputTile> createState() => _InputTileState();
+  ConsumerState<InputTile> createState() => _InputTileState();
 }
 
-class _InputTileState extends State<InputTile> {
+class _InputTileState extends ConsumerState<InputTile> {
   late Future storedFuture;
 
   @override
@@ -209,95 +207,86 @@ class _InputTileState extends State<InputTile> {
 
   @override
   Widget build(BuildContext context) {
-    final listNotifier = context.watch<ShowListNotifier>();
+    final listNotifier = ref.watch(showListProvider);
     final l10n = AppLocalizations.of(context);
+    final notifier = listNotifier.items[widget.itemID]!;
+    return Container(
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(width: 1, color: Colors.grey)),
+      ),
+      child: FutureBuilder<void>(
+        future: storedFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            // Loading Animation
+            return const InputTileShimmer();
+          }
 
-    return ChangeNotifierProvider.value(
-        key: ValueKey(widget.itemID),
-        value: listNotifier.items[widget.itemID]!,
-        builder: (context, child) {
-          final notifier = context.read<ShowNotifier>();
-          return Container(
-            decoration: const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(width: 1, color: Colors.grey),
-              ),
-            ),
-            child: FutureBuilder<void>(
-              future: storedFuture,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) {
-                  // Loading Animation
-                  return const InputTileShimmer();
-                }
-
-                return ValueListenableBuilder<int?>(
-                  valueListenable: widget.selectedID,
-                  builder: (context, value, _) {
-                    return ListTile.selectable(
-                      selected: widget.selectedID.value == widget.itemID,
-                      selectionMode: ListTileSelectionMode.single,
-                      leading: Container(
-                        height: 40,
-                        alignment: Alignment.center,
-                        child: Text(notifier.show is Movie
-                            ? '(${l10n.movie})'
-                            : '(${l10n.series})'),
-                      ),
-                      title: Text(
-                        notifier.show.directory.name,
-                        softWrap: false,
-                        style: const TextStyle(overflow: TextOverflow.fade),
-                      ),
-                      subtitle: Text(
-                        notifier.show.directory.path,
-                        softWrap: false,
-                        style: const TextStyle(overflow: TextOverflow.fade),
-                      ),
+          return ValueListenableBuilder<int?>(
+            valueListenable: widget.selectedID,
+            builder: (context, value, _) {
+              return ListTile.selectable(
+                selected: widget.selectedID.value == widget.itemID,
+                selectionMode: ListTileSelectionMode.single,
+                leading: Container(
+                  height: 40,
+                  alignment: Alignment.center,
+                  child: Text(
+                    notifier.show is Movie
+                        ? '(${l10n.movie})'
+                        : '(${l10n.series})',
+                  ),
+                ),
+                title: Text(
+                  notifier.show.directory.name,
+                  softWrap: false,
+                  style: const TextStyle(overflow: TextOverflow.fade),
+                ),
+                subtitle: Text(
+                  notifier.show.directory.path,
+                  softWrap: false,
+                  style: const TextStyle(overflow: TextOverflow.fade),
+                ),
+                onPressed: () {
+                  if (widget.selectedID.value == null ||
+                      widget.selectedID.value != widget.itemID) {
+                    widget.selectedID.value = widget.itemID;
+                  } else {
+                    widget.selectedID.value = null;
+                  }
+                },
+                trailing: Container(
+                  height: 40,
+                  alignment: Alignment.center,
+                  child: Tooltip(
+                    message: l10n.remove,
+                    child: IconButton(
+                      icon: const Icon(FluentIcons.remove),
                       onPressed: () {
-                        if (widget.selectedID.value == null ||
-                            widget.selectedID.value != widget.itemID) {
-                          widget.selectedID.value = widget.itemID;
-                        } else {
+                        if (widget.selectedID.value == widget.itemID) {
                           widget.selectedID.value = null;
                         }
+                        listNotifier.remove(widget.itemID);
                       },
-                      trailing: Container(
-                        height: 40,
-                        alignment: Alignment.center,
-                        child: Tooltip(
-                          message: l10n.remove,
-                          child: IconButton(
-                            icon: const Icon(FluentIcons.remove),
-                            onPressed: () {
-                              if (widget.selectedID.value == widget.itemID) {
-                                widget.selectedID.value = null;
-                              }
-                              listNotifier.remove(widget.itemID);
-                            },
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                );
-              },
-            ),
+                    ),
+                  ),
+                ),
+              );
+            },
           );
-        });
+        },
+      ),
+    );
   }
 }
 
-class InfoPanel extends StatelessWidget {
-  const InfoPanel({
-    super.key,
-    required this.selectedID,
-  });
+class InfoPanel extends ConsumerWidget {
+  const InfoPanel({super.key, required this.selectedID});
 
   final ValueNotifier<int?> selectedID;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
 
     return ValueListenableBuilder(
@@ -307,35 +296,30 @@ class InfoPanel extends StatelessWidget {
           return Center(
             child: Text(
               l10n.selectFromList,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
           );
         }
 
-        final notifier = context.read<ShowListNotifier>().items[id]!;
-        return ChangeNotifierProvider.value(
+        final notifier = ref.read(showListProvider).items[id]!;
+        return ProviderScope(
           key: ObjectKey(notifier),
-          value: notifier,
-          builder: (context, child) {
-            return const MainNode();
-          },
+          overrides: [currentShowProvider.overrideWithValue(notifier)],
+          child: const MainNode(),
         );
       },
     );
   }
 }
 
-class MainNode extends StatefulWidget {
+class MainNode extends ConsumerStatefulWidget {
   const MainNode({super.key});
 
   @override
-  State<MainNode> createState() => _MainNodeState();
+  ConsumerState<MainNode> createState() => _MainNodeState();
 }
 
-class _MainNodeState extends State<MainNode> {
+class _MainNodeState extends ConsumerState<MainNode> {
   final menuController = FlyoutController();
   final menuAttachKey = GlobalKey();
 
@@ -364,7 +348,7 @@ class _MainNodeState extends State<MainNode> {
 
   @override
   Widget build(BuildContext context) {
-    final notifier = context.watch<ShowNotifier>();
+    final notifier = ref.watch(currentShowProvider);
     final isMovie = notifier.show is Movie;
     final theme = FluentTheme.of(context);
     final l10n = AppLocalizations.of(context);
@@ -419,8 +403,9 @@ class _MainNodeState extends State<MainNode> {
                   Flexible(
                     child: Text.rich(
                       TextSpan(
-                          text: notifier.show.title,
-                          style: theme.typography.body),
+                        text: notifier.show.title,
+                        style: theme.typography.body,
+                      ),
                       softWrap: false,
                       maxLines: 1,
                       overflow: TextOverflow.fade,
@@ -433,30 +418,26 @@ class _MainNodeState extends State<MainNode> {
         ),
         // Nodes
         if (isMovie) ...[
-          VideoNode(padding: 0, video: (notifier.show as Movie).video)
+          VideoNode(padding: 0, video: (notifier.show as Movie).video),
         ] else ...[
           for (final season in (notifier.show as Series).seasons)
-            SeasonNode(show: notifier.show, season: season)
+            SeasonNode(show: notifier.show, season: season),
         ],
       ],
     );
   }
 }
 
-class SeasonNode extends StatefulWidget {
-  const SeasonNode({
-    super.key,
-    required this.show,
-    required this.season,
-  });
+class SeasonNode extends ConsumerStatefulWidget {
+  const SeasonNode({super.key, required this.show, required this.season});
   final Show show;
   final Season season;
 
   @override
-  State<SeasonNode> createState() => _SeasonNodeState();
+  ConsumerState<SeasonNode> createState() => _SeasonNodeState();
 }
 
-class _SeasonNodeState extends State<SeasonNode> {
+class _SeasonNodeState extends ConsumerState<SeasonNode> {
   late final expandKey =
       '${widget.show.directory.name}${'Season ${widget.season.number.toString().padLeft(2, '0')}'}';
   final menuController = FlyoutController();
@@ -487,7 +468,7 @@ class _SeasonNodeState extends State<SeasonNode> {
 
   @override
   Widget build(BuildContext context) {
-    final notifier = context.watch<ShowNotifier>();
+    final notifier = ref.watch(currentShowProvider);
     final expand = notifier.expandedNodes.any((value) => value == expandKey);
     final theme = FluentTheme.of(context);
     final l10n = AppLocalizations.of(context);
@@ -548,8 +529,9 @@ class _SeasonNodeState extends State<SeasonNode> {
                 const SizedBox(width: 8),
                 Text.rich(
                   TextSpan(
-                      text: widget.season.folderTitle,
-                      style: theme.typography.body),
+                    text: widget.season.folderTitle,
+                    style: theme.typography.body,
+                  ),
                   softWrap: false,
                   maxLines: 1,
                   textAlign: TextAlign.start,
@@ -574,21 +556,17 @@ class _SeasonNodeState extends State<SeasonNode> {
 }
 
 // Video Node
-class VideoNode extends StatefulWidget {
-  const VideoNode({
-    super.key,
-    required this.padding,
-    required this.video,
-  });
+class VideoNode extends ConsumerStatefulWidget {
+  const VideoNode({super.key, required this.padding, required this.video});
 
   final double padding;
   final Video video;
 
   @override
-  State<VideoNode> createState() => _VideoNodeState();
+  ConsumerState<VideoNode> createState() => _VideoNodeState();
 }
 
-class _VideoNodeState extends State<VideoNode> {
+class _VideoNodeState extends ConsumerState<VideoNode> {
   late final videoPadding = widget.padding;
   late final trackPadding = videoPadding + 16;
   final menuController = FlyoutController();
@@ -624,7 +602,10 @@ class _VideoNodeState extends State<VideoNode> {
   }
 
   Future<void> _addFiles(
-      ShowNotifier notifier, Video video, List<String> paths) async {
+    ShowNotifier notifier,
+    Video video,
+    List<String> paths,
+  ) async {
     await video.addAudios(paths);
     await video.addSubtitles(paths);
     await video.addChapters(paths);
@@ -641,9 +622,7 @@ class _VideoNodeState extends State<VideoNode> {
 
   Future<void> _selectAudios(ShowNotifier notifier, Video video) async {
     final xFiles = await openFiles(
-      acceptedTypeGroups: [
-        const XTypeGroup(extensions: AppData.audioFormats),
-      ],
+      acceptedTypeGroups: [const XTypeGroup(extensions: AppData.audioFormats)],
     );
 
     if (xFiles.isEmpty) return;
@@ -694,7 +673,8 @@ class _VideoNodeState extends State<VideoNode> {
     final xFiles = await openFiles(
       acceptedTypeGroups: [
         const XTypeGroup(
-            extensions: [...AppData.fontFormats, ...AppData.imageFormats]),
+          extensions: [...AppData.fontFormats, ...AppData.imageFormats],
+        ),
       ],
     );
 
@@ -708,9 +688,10 @@ class _VideoNodeState extends State<VideoNode> {
 
   @override
   Widget build(BuildContext context) {
-    final notifier = context.watch<ShowNotifier>();
-    final expand = notifier.expandedNodes
-        .any((value) => value == widget.video.mainFile.path);
+    final notifier = ref.watch(currentShowProvider);
+    final expand = notifier.expandedNodes.any(
+      (value) => value == widget.video.mainFile.path,
+    );
     final theme = FluentTheme.of(context);
     final l10n = AppLocalizations.of(context);
 
@@ -788,16 +769,16 @@ class _VideoNodeState extends State<VideoNode> {
                           leading: Icon(
                             flagEntry.value.iconData,
                             color: flagEntry.value.value
-                                ? theme.accentColor
-                                    .defaultBrushFor(theme.brightness)
+                                ? theme.accentColor.defaultBrushFor(
+                                    theme.brightness,
+                                  )
                                 : theme.inactiveColor,
                           ),
                           text: Text(flagEntry.value.name),
                           onPressed: () {
-                            Flyout.maybeOf(Flyout.of(context)
-                                    .rootFlyout
-                                    .currentContext!)
-                                ?.close();
+                            Flyout.maybeOf(
+                              Flyout.of(context).rootFlyout.currentContext!,
+                            )?.close();
                             flagEntry.value.value = !flagEntry.value.value;
                             notifier.refresh();
                           },
@@ -813,15 +794,16 @@ class _VideoNodeState extends State<VideoNode> {
                       leading: Icon(
                         mt.Icons.label_off_rounded,
                         color: widget.video.removeChapters
-                            ? theme.accentColor
-                                .defaultBrushFor(theme.brightness)
+                            ? theme.accentColor.defaultBrushFor(
+                                theme.brightness,
+                              )
                             : theme.inactiveColor,
                       ),
                       text: Text(l10n.removeChapters),
                       onPressed: () {
                         Flyout.maybeOf(
-                                Flyout.of(context).rootFlyout.currentContext!)
-                            ?.close();
+                          Flyout.of(context).rootFlyout.currentContext!,
+                        )?.close();
                         widget.video.removeChapters =
                             !widget.video.removeChapters;
                         for (final chapter in widget.video.embeddedChapters) {
@@ -835,15 +817,16 @@ class _VideoNodeState extends State<VideoNode> {
                       leading: Icon(
                         mt.Icons.link_off_rounded,
                         color: widget.video.removeAttachments
-                            ? theme.accentColor
-                                .defaultBrushFor(theme.brightness)
+                            ? theme.accentColor.defaultBrushFor(
+                                theme.brightness,
+                              )
                             : theme.inactiveColor,
                       ),
                       text: Text(l10n.removeAttachments),
                       onPressed: () {
                         Flyout.maybeOf(
-                                Flyout.of(context).rootFlyout.currentContext!)
-                            ?.close();
+                          Flyout.of(context).rootFlyout.currentContext!,
+                        )?.close();
                         widget.video.removeAttachments =
                             !widget.video.removeAttachments;
                         for (final attachment
@@ -872,7 +855,9 @@ class _VideoNodeState extends State<VideoNode> {
             return Container(
               decoration: ShapeDecoration(
                 color: dragging
-                    ? theme.resources.textFillColorDisabled.withValues(alpha: 0.15)
+                    ? theme.resources.textFillColorDisabled.withValues(
+                        alpha: 0.15,
+                      )
                     : null,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(4.0),
@@ -894,7 +879,10 @@ class _VideoNodeState extends State<VideoNode> {
                   key: menuAttachKey,
                   child: CustomHyperlinkButton(
                     onPressed: () async => await _videoTitleDialog(
-                        context, notifier, widget.video),
+                      context,
+                      notifier,
+                      widget.video,
+                    ),
                     child: Row(
                       children: [
                         const Icon(FluentIcons.my_movies_t_v),
@@ -902,9 +890,10 @@ class _VideoNodeState extends State<VideoNode> {
                         Flexible(
                           child: Text.rich(
                             TextSpan(
-                                text:
-                                    '${widget.video.fileTitle}.${widget.video.mainFile.extension}',
-                                style: theme.typography.body),
+                              text:
+                                  '${widget.video.fileTitle}.${widget.video.mainFile.extension}',
+                              style: theme.typography.body,
+                            ),
                             textAlign: TextAlign.start,
                             softWrap: false,
                             maxLines: 1,
@@ -955,7 +944,7 @@ class _VideoNodeState extends State<VideoNode> {
   }
 }
 
-class AudioNodes extends StatefulWidget {
+class AudioNodes extends ConsumerStatefulWidget {
   const AudioNodes({
     super.key,
     required this.trackPadding,
@@ -965,10 +954,10 @@ class AudioNodes extends StatefulWidget {
   final Video video;
 
   @override
-  State<AudioNodes> createState() => _AudioNodesState();
+  ConsumerState<AudioNodes> createState() => _AudioNodesState();
 }
 
-class _AudioNodesState extends State<AudioNodes> {
+class _AudioNodesState extends ConsumerState<AudioNodes> {
   late final expandKey = '${widget.video.mainFile.path}Audios';
   final menuController = FlyoutController();
   final menuAttachKey = GlobalKey();
@@ -981,9 +970,7 @@ class _AudioNodesState extends State<AudioNodes> {
 
   Future<void> _selectAudios(ShowNotifier notifier, Video video) async {
     final xFiles = await openFiles(
-      acceptedTypeGroups: [
-        const XTypeGroup(extensions: AppData.audioFormats),
-      ],
+      acceptedTypeGroups: [const XTypeGroup(extensions: AppData.audioFormats)],
     );
 
     if (xFiles.isEmpty) return;
@@ -999,7 +986,7 @@ class _AudioNodesState extends State<AudioNodes> {
 
   @override
   Widget build(BuildContext context) {
-    final notifier = context.watch<ShowNotifier>();
+    final notifier = ref.watch(currentShowProvider);
     final expand = notifier.expandedNodes.any((value) => value == expandKey);
     final theme = FluentTheme.of(context);
     final l10n = AppLocalizations.of(context);
@@ -1099,7 +1086,7 @@ class _AudioNodesState extends State<AudioNodes> {
   }
 }
 
-class SubtitleNodes extends StatefulWidget {
+class SubtitleNodes extends ConsumerStatefulWidget {
   const SubtitleNodes({
     super.key,
     required this.trackPadding,
@@ -1109,10 +1096,10 @@ class SubtitleNodes extends StatefulWidget {
   final Video video;
 
   @override
-  State<SubtitleNodes> createState() => _SubtitleNodesState();
+  ConsumerState<SubtitleNodes> createState() => _SubtitleNodesState();
 }
 
-class _SubtitleNodesState extends State<SubtitleNodes> {
+class _SubtitleNodesState extends ConsumerState<SubtitleNodes> {
   late final expandKey = '${widget.video.mainFile.path}Subtitles';
   final menuController = FlyoutController();
   final menuAttachKey = GlobalKey();
@@ -1143,7 +1130,7 @@ class _SubtitleNodesState extends State<SubtitleNodes> {
 
   @override
   Widget build(BuildContext context) {
-    final notifier = context.watch<ShowNotifier>();
+    final notifier = ref.watch(currentShowProvider);
     final expand = notifier.expandedNodes.any((value) => value == expandKey);
     final theme = FluentTheme.of(context);
     final l10n = AppLocalizations.of(context);
@@ -1243,7 +1230,7 @@ class _SubtitleNodesState extends State<SubtitleNodes> {
   }
 }
 
-class ChapterNodes extends StatefulWidget {
+class ChapterNodes extends ConsumerStatefulWidget {
   const ChapterNodes({
     super.key,
     required this.trackPadding,
@@ -1253,10 +1240,10 @@ class ChapterNodes extends StatefulWidget {
   final Video video;
 
   @override
-  State<ChapterNodes> createState() => _ChapterNodesState();
+  ConsumerState<ChapterNodes> createState() => _ChapterNodesState();
 }
 
-class _ChapterNodesState extends State<ChapterNodes> {
+class _ChapterNodesState extends ConsumerState<ChapterNodes> {
   late final expandKey = '${widget.video.mainFile.path}Chapters';
   final menuController = FlyoutController();
   final menuAttachKey = GlobalKey();
@@ -1284,7 +1271,7 @@ class _ChapterNodesState extends State<ChapterNodes> {
 
   @override
   Widget build(BuildContext context) {
-    final notifier = context.watch<ShowNotifier>();
+    final notifier = ref.watch(currentShowProvider);
     final expand = notifier.expandedNodes.any((value) => value == expandKey);
     final theme = FluentTheme.of(context);
     final l10n = AppLocalizations.of(context);
@@ -1384,7 +1371,7 @@ class _ChapterNodesState extends State<ChapterNodes> {
   }
 }
 
-class AttachmentNodes extends StatefulWidget {
+class AttachmentNodes extends ConsumerStatefulWidget {
   const AttachmentNodes({
     super.key,
     required this.trackPadding,
@@ -1394,10 +1381,10 @@ class AttachmentNodes extends StatefulWidget {
   final Video video;
 
   @override
-  State<AttachmentNodes> createState() => _AttachmentNodesState();
+  ConsumerState<AttachmentNodes> createState() => _AttachmentNodesState();
 }
 
-class _AttachmentNodesState extends State<AttachmentNodes> {
+class _AttachmentNodesState extends ConsumerState<AttachmentNodes> {
   late final expandKey = '${widget.video.mainFile.path}Attachments';
   final menuController = FlyoutController();
   final menuAttachKey = GlobalKey();
@@ -1412,7 +1399,8 @@ class _AttachmentNodesState extends State<AttachmentNodes> {
     final xFiles = await openFiles(
       acceptedTypeGroups: [
         const XTypeGroup(
-            extensions: [...AppData.fontFormats, ...AppData.imageFormats]),
+          extensions: [...AppData.fontFormats, ...AppData.imageFormats],
+        ),
       ],
     );
 
@@ -1426,7 +1414,7 @@ class _AttachmentNodesState extends State<AttachmentNodes> {
 
   @override
   Widget build(BuildContext context) {
-    final notifier = context.watch<ShowNotifier>();
+    final notifier = ref.watch(currentShowProvider);
     final expand = notifier.expandedNodes.any((value) => value == expandKey);
     final theme = FluentTheme.of(context);
     final l10n = AppLocalizations.of(context);
@@ -1527,7 +1515,7 @@ class _AttachmentNodesState extends State<AttachmentNodes> {
 }
 
 // For Audios and Subtitles
-class TrackNode extends StatefulWidget {
+class TrackNode extends ConsumerStatefulWidget {
   const TrackNode({
     super.key,
     required this.trackPadding,
@@ -1542,10 +1530,10 @@ class TrackNode extends StatefulWidget {
   final TrackProperties track;
 
   @override
-  State<TrackNode> createState() => _TrackNodeState();
+  ConsumerState<TrackNode> createState() => _TrackNodeState();
 }
 
-class _TrackNodeState extends State<TrackNode> {
+class _TrackNodeState extends ConsumerState<TrackNode> {
   late final itemPadding = widget.trackPadding + 32;
   late final embedded = widget.track is EmbeddedTrack;
   final menuController = FlyoutController();
@@ -1577,7 +1565,7 @@ class _TrackNodeState extends State<TrackNode> {
 
   @override
   Widget build(BuildContext context) {
-    final notifier = context.watch<ShowNotifier>();
+    final notifier = ref.watch(currentShowProvider);
     final theme = FluentTheme.of(context);
     final l10n = AppLocalizations.of(context);
 
@@ -1621,7 +1609,11 @@ class _TrackNodeState extends State<TrackNode> {
                   onPressed: () async {
                     Flyout.of(context).close();
                     await _trackDialog(
-                        context, notifier, widget.type, widget.track);
+                      context,
+                      notifier,
+                      widget.type,
+                      widget.track,
+                    );
                   },
                 ),
                 MenuFlyoutSubItem(
@@ -1634,16 +1626,16 @@ class _TrackNodeState extends State<TrackNode> {
                           leading: Icon(
                             flagEntry.value.iconData,
                             color: flagEntry.value.value
-                                ? theme.accentColor
-                                    .defaultBrushFor(theme.brightness)
+                                ? theme.accentColor.defaultBrushFor(
+                                    theme.brightness,
+                                  )
                                 : theme.inactiveColor,
                           ),
                           text: Text(flagEntry.value.name),
                           onPressed: () {
-                            Flyout.maybeOf(Flyout.of(context)
-                                    .rootFlyout
-                                    .currentContext!)
-                                ?.close();
+                            Flyout.maybeOf(
+                              Flyout.of(context).rootFlyout.currentContext!,
+                            )?.close();
                             flagEntry.value.value = !flagEntry.value.value;
                             notifier.refresh();
                           },
@@ -1660,11 +1652,13 @@ class _TrackNodeState extends State<TrackNode> {
                       Flyout.of(context).close();
                       if (widget.type == l10n.audio) {
                         widget.video.removeAudio(
-                            (widget.track as AddedTrack).file.path);
+                          (widget.track as AddedTrack).file.path,
+                        );
                       }
                       if (widget.type == l10n.subtitle) {
                         widget.video.removeSubtitle(
-                            (widget.track as AddedTrack).file.path);
+                          (widget.track as AddedTrack).file.path,
+                        );
                       }
                       notifier.refresh();
                     },
@@ -1682,22 +1676,24 @@ class _TrackNodeState extends State<TrackNode> {
           height: 30,
           child: CustomHyperlinkButton(
             onPressed: () async => await _trackDialog(
-                context, notifier, widget.type, widget.track),
+              context,
+              notifier,
+              widget.type,
+              widget.track,
+            ),
             style: theme.buttonTheme.hyperlinkButtonStyle?.copyWith(
               backgroundColor: !embedded
-                  ? WidgetStateProperty.resolveWith(
-                      (states) {
-                        return ButtonThemeData.uncheckedInputColor(
-                          theme,
-                          (states.isPressed || states.isNone)
-                              ? {WidgetState.hovered}
-                              : states.isHovered
-                                  ? {WidgetState.pressed}
-                                  : states,
-                          transparentWhenNone: true,
-                        );
-                      },
-                    )
+                  ? WidgetStateProperty.resolveWith((states) {
+                      return ButtonThemeData.uncheckedInputColor(
+                        theme,
+                        (states.isPressed || states.isNone)
+                            ? {WidgetState.hovered}
+                            : states.isHovered
+                            ? {WidgetState.pressed}
+                            : states,
+                        transparentWhenNone: true,
+                      );
+                    })
                   : null,
             ),
             child: Padding(
@@ -1720,8 +1716,9 @@ class _TrackNodeState extends State<TrackNode> {
                     decoration: BoxDecoration(
                       border: Border.all(
                         color: widget.track.flags['default']!.value
-                            ? theme.accentColor
-                                .defaultBrushFor(theme.brightness)
+                            ? theme.accentColor.defaultBrushFor(
+                                theme.brightness,
+                              )
                             : theme.inactiveColor,
                       ),
                       borderRadius: BorderRadius.circular(4),
@@ -1732,8 +1729,9 @@ class _TrackNodeState extends State<TrackNode> {
                         fontSize: 10,
                         fontWeight: FontWeight.w500,
                         color: widget.track.flags['default']!.value
-                            ? theme.accentColor
-                                .defaultBrushFor(theme.brightness)
+                            ? theme.accentColor.defaultBrushFor(
+                                theme.brightness,
+                              )
                             : theme.inactiveColor,
                       ),
                     ),
@@ -1742,10 +1740,11 @@ class _TrackNodeState extends State<TrackNode> {
                   Flexible(
                     child: Text.rich(
                       TextSpan(
-                          text: embedded
-                              ? (widget.track as EmbeddedTrack).uid
-                              : (widget.track as AddedTrack).file.name,
-                          style: theme.typography.caption),
+                        text: embedded
+                            ? (widget.track as EmbeddedTrack).uid
+                            : (widget.track as AddedTrack).file.name,
+                        style: theme.typography.caption,
+                      ),
                       softWrap: false,
                       maxLines: 1,
                       overflow: TextOverflow.fade,
@@ -1762,7 +1761,7 @@ class _TrackNodeState extends State<TrackNode> {
 }
 
 // For Chapters and Attachments
-class ExtraNode extends StatefulWidget {
+class ExtraNode extends ConsumerStatefulWidget {
   const ExtraNode({
     super.key,
     required this.trackPadding,
@@ -1775,10 +1774,10 @@ class ExtraNode extends StatefulWidget {
   final String type;
   final TrackProperties extra;
   @override
-  State<ExtraNode> createState() => _ExtraNodeState();
+  ConsumerState<ExtraNode> createState() => _ExtraNodeState();
 }
 
-class _ExtraNodeState extends State<ExtraNode> {
+class _ExtraNodeState extends ConsumerState<ExtraNode> {
   late final itemPadding = widget.trackPadding + 32;
   late final bool embedded = widget.extra is EmbeddedTrack;
   final menuController = FlyoutController();
@@ -1809,7 +1808,7 @@ class _ExtraNodeState extends State<ExtraNode> {
 
   @override
   Widget build(BuildContext context) {
-    final notifier = context.watch<ShowNotifier>();
+    final notifier = ref.watch(currentShowProvider);
     final theme = FluentTheme.of(context);
     final l10n = AppLocalizations.of(context);
     final isChapter = widget.type == l10n.chapter;
@@ -1870,7 +1869,11 @@ class _ExtraNodeState extends State<ExtraNode> {
                   onPressed: () async {
                     Flyout.of(context).close();
                     await _extraDialog(
-                        context, notifier, widget.type, widget.extra);
+                      context,
+                      notifier,
+                      widget.type,
+                      widget.extra,
+                    );
                   },
                 ),
                 if (!embedded) ...[
@@ -1882,11 +1885,13 @@ class _ExtraNodeState extends State<ExtraNode> {
                       Flyout.of(context).close();
                       if (widget.type == l10n.chapter) {
                         widget.video.removeChapter(
-                            (widget.extra as AddedTrack).file.path);
+                          (widget.extra as AddedTrack).file.path,
+                        );
                       }
                       if (widget.type == l10n.attachment) {
                         widget.video.removeAttachment(
-                            (widget.extra as AddedTrack).file.path);
+                          (widget.extra as AddedTrack).file.path,
+                        );
                       }
                       notifier.refresh();
                     },
@@ -1904,22 +1909,24 @@ class _ExtraNodeState extends State<ExtraNode> {
           height: 30,
           child: CustomHyperlinkButton(
             onPressed: () async => await _extraDialog(
-                context, notifier, widget.type, widget.extra),
+              context,
+              notifier,
+              widget.type,
+              widget.extra,
+            ),
             style: theme.buttonTheme.hyperlinkButtonStyle?.copyWith(
               backgroundColor: !embedded
-                  ? WidgetStateProperty.resolveWith(
-                      (states) {
-                        return ButtonThemeData.uncheckedInputColor(
-                          theme,
-                          (states.isPressed || states.isNone)
-                              ? {WidgetState.hovered}
-                              : states.isHovered
-                                  ? {WidgetState.pressed}
-                                  : states,
-                          transparentWhenNone: true,
-                        );
-                      },
-                    )
+                  ? WidgetStateProperty.resolveWith((states) {
+                      return ButtonThemeData.uncheckedInputColor(
+                        theme,
+                        (states.isPressed || states.isNone)
+                            ? {WidgetState.hovered}
+                            : states.isHovered
+                            ? {WidgetState.pressed}
+                            : states,
+                        transparentWhenNone: true,
+                      );
+                    })
                   : null,
             ),
             child: Padding(
@@ -1938,7 +1945,9 @@ class _ExtraNodeState extends State<ExtraNode> {
                   Flexible(
                     child: Text.rich(
                       TextSpan(
-                          text: displayName, style: theme.typography.caption),
+                        text: displayName,
+                        style: theme.typography.caption,
+                      ),
                       softWrap: false,
                       maxLines: 1,
                       overflow: TextOverflow.fade,

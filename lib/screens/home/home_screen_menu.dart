@@ -3,21 +3,21 @@ import 'dart:async';
 import 'package:fluent_ui/fluent_ui.dart';
 
 import 'package:file_selector/file_selector.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/app_data.dart';
 import '../../models/models.dart';
 import '../../utilities/utilities.dart';
 
-class HomeScreenMenuBar extends StatelessWidget {
+class HomeScreenMenuBar extends ConsumerWidget {
   const HomeScreenMenuBar({super.key, required this.selectedID});
   final ValueNotifier<int?> selectedID;
 
   @override
-  Widget build(BuildContext context) {
-    final shows = context.read<ShowListNotifier>();
-    final tasks = context.read<TaskListNotifier>();
-    final profiles = context.read<UserProfilesNotifier>();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final shows = ref.watch(showListProvider);
+    final tasks = ref.read(taskListProvider);
+    final profiles = ref.watch(userProfilesProvider);
     final l10n = AppLocalizations.of(context);
 
     return CommandBarCard(
@@ -34,7 +34,7 @@ class HomeScreenMenuBar extends StatelessWidget {
                     CommandBarButton(
                       icon: const Icon(FluentIcons.fabric_new_folder),
                       label: Text(l10n.addFolder),
-                      onPressed: () async => await _openFolder(context),
+                      onPressed: () async => await _openFolder(context, ref),
                     ),
                     CommandBarButton(
                       icon: const Icon(FluentIcons.delete),
@@ -50,18 +50,24 @@ class HomeScreenMenuBar extends StatelessWidget {
                       icon: const Icon(FluentIcons.build_queue_new),
                       label: Text(l10n.addToQueue),
                       onPressed: selectedID.value != null
-                          ? () => tasks
-                              .add(shows.items[selectedID.value]!.copyWith())
+                          ? () => tasks.add(
+                              shows.items[selectedID.value]!.copyWith(),
+                            )
                           : null,
                     ),
                   ],
                 ),
               ),
               if (selectedID.value != null)
-                ChangeNotifierProvider<ShowNotifier>.value(
-                  value: shows.items[selectedID.value]!,
-                  child: Consumer<ShowNotifier>(
-                    builder: (context, show, child) {
+                ProviderScope(
+                  overrides: [
+                    currentShowProvider.overrideWithValue(
+                      shows.items[selectedID.value]!,
+                    ),
+                  ],
+                  child: Consumer(
+                    builder: (context, ref, child) {
+                      final show = ref.watch(currentShowProvider);
                       return Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -97,8 +103,8 @@ class HomeScreenMenuBar extends StatelessWidget {
     );
   }
 
-  Future<void> _openFolder(BuildContext context) async {
-    final shows = context.read<ShowListNotifier>();
+  Future<void> _openFolder(BuildContext context, WidgetRef ref) async {
+    final shows = ref.read(showListProvider);
     final paths = await getDirectoryPaths();
 
     await shows.add(paths);

@@ -5,7 +5,6 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:provider/provider.dart';
 import 'package:system_theme/system_theme.dart';
 import 'package:tuple/tuple.dart';
 import 'package:window_manager/window_manager.dart';
@@ -64,14 +63,14 @@ void main() async {
   runApp(const ProviderScope(child: MyApp()));
 }
 
-class MyApp extends StatefulWidget {
+class MyApp extends ConsumerStatefulWidget {
   const MyApp({super.key});
 
   @override
-  State<MyApp> createState() => _MyAppState();
+  ConsumerState<MyApp> createState() => _MyAppState();
 }
 
-class _MyAppState extends State<MyApp>
+class _MyAppState extends ConsumerState<MyApp>
     with WidgetsBindingObserver, WindowListener {
   @override
   void initState() {
@@ -145,75 +144,51 @@ class _MyAppState extends State<MyApp>
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider<ShowListNotifier>(
-          create: (_) => ShowListNotifier(),
+    final value = ref.watch(
+      appSettingsProvider.select(
+        (settings) => Tuple4(
+          settings.accentColor,
+          settings.themeMode,
+          settings.windowEffect,
+          settings.locale,
         ),
-        ChangeNotifierProvider<TaskListNotifier>.value(value: AppData.tasks),
-        ChangeNotifierProvider<AppSettingsNotifier>.value(
-          value: AppData.appSettings,
-        ),
-        ChangeNotifierProvider<OutputNotifier>.value(value: AppData.outputs),
-        ChangeNotifierProvider<UserProfilesNotifier>.value(
-          value: AppData.profiles,
-        ),
-      ],
-      builder: (context, _) {
-        return SystemThemeBuilder(
-          builder: (context, systemAccent) {
-            AppData.appSettings.currentSystemAccent = systemAccent;
-            return Selector<
-              AppSettingsNotifier,
-              Tuple4<AccentColor, ThemeMode, WindowsFluentEffect, Locale>
-            >(
-              selector: (p0, p1) => Tuple4(
-                p1.accentColor,
-                p1.themeMode,
-                p1.windowEffect,
-                p1.locale,
-              ),
-              builder: (context, value, child) {
-                final accentColor = value.item1;
-                final themeMode = value.item2;
-                final locale = value.item4;
+      ),
+    );
+    return SystemThemeBuilder(
+      builder: (context, systemAccent) {
+        AppData.appSettings.currentSystemAccent = systemAccent;
+        final accentColor = value.item1;
+        final themeMode = value.item2;
+        final locale = value.item4;
 
-                return FluentApp.router(
-                  //showPerformanceOverlay: true,
-                  debugShowCheckedModeBanner: false,
-                  title: AppData.appTitle,
-                  routerConfig: _appRouter,
-                  color: accentColor,
-                  themeMode: themeMode,
-                  theme: AppData.appSettings.lightTheme,
-                  darkTheme: AppData.appSettings.darkTheme,
-                  localizationsDelegates: [
-                    // Defined localizations that isn't available from fluent_ui package yet.
-                    // Use i18n manager for locally managing translations
-                    // though unmaintained, it's still working as expected
-                    // https://github.com/gilmarsquinelato/i18n-manager
-                    CustomFluentLocalizationDelegate(),
-                    // fluent_ui localization delegate
-                    FluentLocalizations.delegate,
-                    // Generated localization delegates
-                    ...AppLocalizations.localizationsDelegates,
-                  ],
-                  supportedLocales: const [
-                    ...AppLocalizations.supportedLocales,
-                  ],
-                  locale: locale,
-                  localeResolutionCallback: (currentLocale, supportedLocales) {
-                    if (AppLocalizations.supportedLocales.contains(
-                      currentLocale,
-                    )) {
-                      return currentLocale;
-                    }
-                    // Locale fallback
-                    return const Locale('en');
-                  },
-                );
-              },
-            );
+        return FluentApp.router(
+          //showPerformanceOverlay: true,
+          debugShowCheckedModeBanner: false,
+          title: AppData.appTitle,
+          routerConfig: _appRouter,
+          color: accentColor,
+          themeMode: themeMode,
+          theme: AppData.appSettings.lightTheme,
+          darkTheme: AppData.appSettings.darkTheme,
+          localizationsDelegates: [
+            // Defined localizations that isn't available from fluent_ui package yet.
+            // Use i18n manager for locally managing translations
+            // though unmaintained, it's still working as expected
+            // https://github.com/gilmarsquinelato/i18n-manager
+            CustomFluentLocalizationDelegate(),
+            // fluent_ui localization delegate
+            FluentLocalizations.delegate,
+            // Generated localization delegates
+            ...AppLocalizations.localizationsDelegates,
+          ],
+          supportedLocales: const [...AppLocalizations.supportedLocales],
+          locale: locale,
+          localeResolutionCallback: (currentLocale, supportedLocales) {
+            if (AppLocalizations.supportedLocales.contains(currentLocale)) {
+              return currentLocale;
+            }
+            // Locale fallback
+            return const Locale('en');
           },
         );
       },

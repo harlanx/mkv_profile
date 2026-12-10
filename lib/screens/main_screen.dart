@@ -2,8 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:provider/provider.dart';
-
 import '../data/app_data.dart';
 import '../screens/screens.dart';
 import '../services/app_services.dart';
@@ -36,10 +34,11 @@ class MainScreen extends ConsumerWidget {
             key: const Key('/tasks'),
             icon: const Icon(FluentIcons.build_queue),
             title: Text(l10n.tasks),
-            infoBadge: Selector<TaskListNotifier, Map<int, TaskNotifier>>(
-              selector: (context, tasks) => tasks.items,
-              shouldRebuild: (previous, next) => true,
-              builder: (context, items, _) {
+            infoBadge: Consumer(
+              builder: (context, ref, child) {
+                final items = ref.watch(
+                  taskListProvider.select((tasks) => tasks.items),
+                );
                 if (items.isEmpty) {
                   return const SizedBox.shrink();
                 } else {

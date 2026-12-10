@@ -4,22 +4,22 @@ import 'package:fluent_ui/fluent_ui.dart';
 
 import 'package:multi_split_view/multi_split_view.dart';
 import 'package:pluto_grid_plus/pluto_grid_plus.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/app_data.dart';
 import '../../models/models.dart';
 import '../../utilities/utilities.dart';
 
-class OutputsScreen extends StatefulWidget {
+class OutputsScreen extends ConsumerStatefulWidget {
   const OutputsScreen({super.key});
 
   @override
-  State<OutputsScreen> createState() => OutputsScreenState();
+  ConsumerState<OutputsScreen> createState() => OutputsScreenState();
 }
 
-class OutputsScreenState extends State<OutputsScreen>
+class OutputsScreenState extends ConsumerState<OutputsScreen>
     with WidgetsBindingObserver {
-  late final outputs = context.watch<OutputNotifier>();
+  late final outputs = AppData.outputs;
   late final PlutoGridStateManager _manager;
   final List<PlutoColumn> _columns = [];
   final List<PlutoRow> _rows = [];
@@ -37,8 +37,10 @@ class OutputsScreenState extends State<OutputsScreen>
               color: Colors.transparent,
               child: PlutoGrid(
                 mode: PlutoGridMode.selectWithOneTap,
-                configuration:
-                    _plutoConfig(context, AppData.appSettings.themeMode),
+                configuration: _plutoConfig(
+                  context,
+                  AppData.appSettings.themeMode,
+                ),
                 onLoaded: (event) {
                   _manager = event.stateManager;
                 },
@@ -140,14 +142,16 @@ class OutputsScreenState extends State<OutputsScreen>
 
   @override
   void didChangePlatformBrightness() {
-    _manager
-        .setConfiguration(_plutoConfig(context, AppData.appSettings.themeMode));
+    _manager.setConfiguration(
+      _plutoConfig(context, AppData.appSettings.themeMode),
+    );
     _manager.notifyListeners();
     super.didChangePlatformBrightness();
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(outputProvider);
     final theme = FluentTheme.of(context);
     final l10n = AppLocalizations.of(context);
 
@@ -189,9 +193,7 @@ class OutputsScreenState extends State<OutputsScreen>
             return Divider(
               direction: Axis.horizontal,
               style: DividerThemeData(
-                decoration: BoxDecoration(
-                  color: theme.cardColor,
-                ),
+                decoration: BoxDecoration(color: theme.cardColor),
               ),
             );
           },
@@ -277,9 +279,7 @@ class OutputsScreenState extends State<OutputsScreen>
       PlutoColumn(
         title: l10n.date,
         field: 'date',
-        type: PlutoColumnType.date(
-          format: 'MM/dd/yyyy HH:mm:ss',
-        ),
+        type: PlutoColumnType.date(format: 'MM/dd/yyyy HH:mm:ss'),
         readOnly: true,
         enableSorting: true,
         enableColumnDrag: false,
@@ -327,43 +327,47 @@ class OutputsScreenState extends State<OutputsScreen>
     final sorted = Map.fromEntries(outputs.items.entries.toList().reversed);
     _manager.appendRows(
       List.from(
-        sorted.entries.map(
-          (e) {
-            final int id = e.key;
-            final output = outputs.items[id]!;
-            return PlutoRow(
-              checked: outputs.selected.contains(e.key),
-              cells: {
-                'id': PlutoCell(value: e.key),
-                'info': PlutoCell(value: output),
-                'profile': PlutoCell(value: output.profile),
-                'date': PlutoCell(value: output.dateTime),
-                'duration': PlutoCell(value: output.duration.inSeconds),
-                'status': PlutoCell(value: output.info.taskStatus.name),
-              },
-            );
-          },
-        ),
+        sorted.entries.map((e) {
+          final int id = e.key;
+          final output = outputs.items[id]!;
+          return PlutoRow(
+            checked: outputs.selected.contains(e.key),
+            cells: {
+              'id': PlutoCell(value: e.key),
+              'info': PlutoCell(value: output),
+              'profile': PlutoCell(value: output.profile),
+              'date': PlutoCell(value: output.dateTime),
+              'duration': PlutoCell(value: output.duration.inSeconds),
+              'status': PlutoCell(value: output.info.taskStatus.name),
+            },
+          );
+        }),
       ),
     );
   }
 
   // Theme styling
   PlutoGridConfiguration _plutoConfig(
-      BuildContext context, ThemeMode themeMode) {
+    BuildContext context,
+    ThemeMode themeMode,
+  ) {
     final theme = FluentTheme.of(context);
 
     if (themeMode == ThemeMode.dark ||
         (themeMode == ThemeMode.system &&
             WidgetsBinding
-                .instance.platformDispatcher.platformBrightness.isDark)) {
+                .instance
+                .platformDispatcher
+                .platformBrightness
+                .isDark)) {
       return PlutoGridConfiguration.dark(
         enableMoveHorizontalInEditing: false,
         style: PlutoGridStyleConfig.dark(
           rowColor: Colors.transparent,
           activatedColor: theme.resources.cardStrokeColorDefaultSolid,
-          activatedBorderColor:
-              theme.accentColor.defaultBrushFor(theme.brightness),
+          activatedBorderColor: theme.accentColor.defaultBrushFor(
+            theme.brightness,
+          ),
           gridBackgroundColor: Colors.transparent,
           gridBorderColor: Colors.transparent,
         ),
@@ -374,8 +378,9 @@ class OutputsScreenState extends State<OutputsScreen>
       style: PlutoGridStyleConfig(
         rowColor: Colors.transparent,
         activatedColor: theme.resources.cardStrokeColorDefault,
-        activatedBorderColor:
-            theme.accentColor.defaultBrushFor(theme.brightness),
+        activatedBorderColor: theme.accentColor.defaultBrushFor(
+          theme.brightness,
+        ),
         gridBackgroundColor: Colors.transparent,
         gridBorderColor: Colors.transparent,
       ),
