@@ -10,7 +10,7 @@ import 'app_data.dart';
 
 class ShowNotifier extends InputBasic with ChangeNotifier {
   ShowNotifier(
-    final Show show,
+    Show show,
     UserProfile profile,
   ) : super(show: show, profile: profile);
 

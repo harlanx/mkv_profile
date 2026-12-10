@@ -1,5 +1,5 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart' show Material;
+import 'package:material_ui/material_ui.dart' show Material;
 import 'package:fluent_ui/fluent_ui.dart';
 
 import 'package:multi_split_view/multi_split_view.dart';

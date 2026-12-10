@@ -5,7 +5,7 @@ import '../models/models.dart';
 import '../services/app_services.dart';
 
 class TaskNotifier extends InputBasic with ChangeNotifier {
-  TaskNotifier(final Show item, UserProfile profile)
+  TaskNotifier(Show item, UserProfile profile)
       : super(show: item, profile: profile) {
     total = item is Movie ? 1 : (item as Series).allVideos.length;
   }

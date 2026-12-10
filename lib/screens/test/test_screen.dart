@@ -1,7 +1,7 @@
 import 'dart:isolate';
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' as material;
+import 'package:material_ui/material_ui.dart' as material;
 
 class TestScreen extends StatefulWidget {
   const TestScreen({super.key});

@@ -10,7 +10,7 @@ import 'utilities.dart';
 export 'dart:io';
 export 'dart:convert';
 export 'package:collection/collection.dart';
-export 'package:flutter_gen/gen_l10n/app_localizations.dart';
+export '../l10n/app_localizations.dart';
 export 'extensions.dart';
 export 'shared_prefs.dart';
 export 'similarity_algorithms.dart';
