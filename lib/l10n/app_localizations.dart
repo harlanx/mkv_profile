@@ -683,12 +683,6 @@ abstract class AppLocalizations {
   /// **'Build'**
   String get build;
 
-  /// No description provided for @windowEffect.
-  ///
-  /// In en, this message translates to:
-  /// **'Window Effect'**
-  String get windowEffect;
-
   /// Tool found by toolName
   ///
   /// In en, this message translates to:

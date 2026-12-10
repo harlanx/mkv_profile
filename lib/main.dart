@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 
 import 'package:system_theme/system_theme.dart';
 import 'package:window_manager/window_manager.dart';
-import 'package:flutter_acrylic/flutter_acrylic.dart';
 
 import '../data/app_data.dart';
 import '../screens/main_screen.dart';
@@ -26,9 +25,6 @@ void main() async {
   await AppData.init();
   // system_theme
   await SystemTheme.accentColor.load();
-  // flutter_acrylic
-  await Window.initialize();
-  await Window.hideWindowControls();
   // window_manager
   await windowManager.ensureInitialized();
 
@@ -39,7 +35,6 @@ void main() async {
     windowButtonVisibility: false,
     center: true,
     skipTaskbar: false,
-    backgroundColor: Colors.transparent,
   );
 
   // Causes app frame freeze on hot reload or hot restart so don't await this one.
@@ -76,14 +71,6 @@ class _MyAppState extends ConsumerState<MyApp>
     super.initState();
     windowManager.addListener(this);
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await Future.delayed(const Duration(milliseconds: 300), () async {
-        await AppData.appSettings.setWindowEffect(
-          AppData.mainNavigatorKey.currentContext!,
-          AppData.appSettings.windowEffect,
-        );
-      });
-    });
   }
 
   @override
@@ -97,17 +84,6 @@ class _MyAppState extends ConsumerState<MyApp>
   void didChangePlatformBrightness() {
     // Update app theme when user changes dark or light mode in windows personalization settings
     AppData.appSettings.setThemeMode(AppData.appSettings.themeMode);
-
-    // Force update window effect since it won't match the thememode light
-    // and dark mode colors if changed on runtime.
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await Future.delayed(const Duration(milliseconds: 150), () async {
-        await AppData.appSettings.setWindowEffect(
-          AppData.mainNavigatorKey.currentContext!,
-          AppData.appSettings.windowEffect,
-        );
-      });
-    });
 
     super.didChangePlatformBrightness();
   }
@@ -145,12 +121,8 @@ class _MyAppState extends ConsumerState<MyApp>
   Widget build(BuildContext context) {
     final value = ref.watch(
       appSettingsProvider.select(
-        (settings) => (
-          settings.accentColor,
-          settings.themeMode,
-          settings.windowEffect,
-          settings.locale,
-        ),
+        (settings) =>
+            (settings.accentColor, settings.themeMode, settings.locale),
       ),
     );
     return SystemThemeBuilder(
@@ -158,7 +130,7 @@ class _MyAppState extends ConsumerState<MyApp>
         AppData.appSettings.currentSystemAccent = systemAccent;
         final accentColor = value.$1;
         final themeMode = value.$2;
-        final locale = value.$4;
+        final locale = value.$3;
 
         return FluentApp.router(
           //showPerformanceOverlay: true,

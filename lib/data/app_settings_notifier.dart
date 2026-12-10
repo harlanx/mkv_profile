@@ -1,23 +1,11 @@
 import 'package:fluent_ui/fluent_ui.dart';
 
 import 'package:flex_color_scheme/flex_color_scheme.dart';
-import 'package:flutter_acrylic/flutter_acrylic.dart';
 import 'package:system_theme/system_theme.dart';
 
 import '../data/app_data.dart';
 import '../models/models.dart';
 import '../utilities/utilities.dart';
-
-enum WindowsFluentEffect {
-  disabled(WindowEffect.disabled),
-  transparent(WindowEffect.transparent),
-  acrylic(WindowEffect.acrylic),
-  mica(WindowEffect.mica),
-  tabbed(WindowEffect.tabbed);
-
-  const WindowsFluentEffect(this.value);
-  final WindowEffect value;
-}
 
 enum AccentMode { system, custom }
 
@@ -30,7 +18,6 @@ class AppSettingsNotifier extends ChangeNotifier {
     this.accentMode = AccentMode.custom,
     this.customAccent = const Color(0xff468600),
     this.locale = const Locale('en'),
-    this.windowEffect = WindowsFluentEffect.disabled,
     this.windowSize = const Size(1280, 720),
     this.isMaximized = false,
     this.folderPanelWidth = 300,
@@ -51,7 +38,6 @@ class AppSettingsNotifier extends ChangeNotifier {
   AccentMode accentMode;
   Color customAccent;
   Locale locale;
-  WindowsFluentEffect windowEffect;
   Size windowSize;
   bool isMaximized;
 
@@ -77,7 +63,6 @@ class AppSettingsNotifier extends ChangeNotifier {
         accentMode: AccentMode.values.byName(json['accentMode']),
         customAccent: Color(json['customAccent']),
         locale: Locale(json['locale']),
-        windowEffect: WindowsFluentEffect.values.byName(json['windowEffect']),
         windowSize: Size(
           json['windowSize']['width'],
           json['windowSize']['height'],
@@ -99,7 +84,6 @@ class AppSettingsNotifier extends ChangeNotifier {
     'accentMode': accentMode.name,
     'customAccent': customAccent.toARGB32(),
     'locale': locale.languageCode,
-    'windowEffect': windowEffect.name,
     'windowSize': {'width': windowSize.width, 'height': windowSize.height},
     'isMaximized': isMaximized,
     'folderPanelWidth': folderPanelWidth,
@@ -121,7 +105,6 @@ class AppSettingsNotifier extends ChangeNotifier {
       accentMode = data.accentMode;
       customAccent = data.customAccent;
       locale = data.locale;
-      windowEffect = data.windowEffect;
       windowSize = data.windowSize;
       isMaximized = data.isMaximized;
       folderPanelWidth = data.folderPanelWidth;
@@ -182,22 +165,6 @@ class AppSettingsNotifier extends ChangeNotifier {
   void setLocale(Locale locale) {
     this.locale = locale;
     notifyListeners();
-  }
-
-  Future<void> setWindowEffect(
-    BuildContext context,
-    WindowsFluentEffect effect,
-  ) async {
-    final theme = FluentTheme.of(context);
-    windowEffect = effect;
-    notifyListeners();
-    await Window.setEffect(
-      effect: windowEffect.value,
-      color: [WindowEffect.solid, WindowEffect.acrylic].contains(effect.value)
-          ? theme.micaBackgroundColor.withValues(alpha: 0.05)
-          : Colors.transparent,
-      dark: theme.brightness.isDark,
-    );
   }
 
   Future<void> updateMediaInfoPath(String path) async {
@@ -299,11 +266,6 @@ class AppSettingsNotifier extends ChangeNotifier {
           ? accentColor
           : _customAccentFor(brightness),
       visualDensity: VisualDensity.standard,
-      navigationPaneTheme: NavigationPaneThemeData(
-        backgroundColor: windowEffect.value != WindowEffect.disabled
-            ? Colors.transparent
-            : null,
-      ),
       tooltipTheme: const TooltipThemeData(
         padding: EdgeInsets.all(8),
         showDuration: Duration.zero,

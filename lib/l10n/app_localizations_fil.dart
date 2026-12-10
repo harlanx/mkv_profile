@@ -343,9 +343,6 @@ class AppLocalizationsFil extends AppLocalizations {
   String get build => 'Build';
 
   @override
-  String get windowEffect => 'Effect sa Window';
-
-  @override
   String toolFound(String toolName) {
     return 'Nahanap ang $toolName at maaari ng gamitin';
   }

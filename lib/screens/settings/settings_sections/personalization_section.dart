@@ -101,23 +101,6 @@ class PersonalizationSection extends ConsumerWidget {
                             checked: value == mode,
                             onChanged: (value) async {
                               ref.read(appSettingsProvider).setThemeMode(mode);
-                              WidgetsBinding.instance.addPostFrameCallback((
-                                _,
-                              ) async {
-                                await Future.delayed(
-                                  const Duration(milliseconds: 150),
-                                  () async {
-                                    if (context.mounted) {
-                                      await ref
-                                          .read(appSettingsProvider)
-                                          .setWindowEffect(
-                                            context,
-                                            AppData.appSettings.windowEffect,
-                                          );
-                                    }
-                                  },
-                                );
-                              });
                             },
                           ),
                         ),
@@ -130,44 +113,7 @@ class PersonalizationSection extends ConsumerWidget {
               builder: (context, ref, child) {
                 final value = ref.watch(
                   appSettingsProvider.select(
-                    (settings) => settings.windowEffect,
-                  ),
-                );
-                return Expander(
-                  leading: const Icon(FluentIcons.format_painter),
-                  header: Text(l10n.windowEffect),
-                  trailing: Text(value.name.titleCased),
-                  content: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: List.from(
-                      WindowsFluentEffect.values.map(
-                        (e) => Padding(
-                          padding: WindowsFluentEffect.values.last == e
-                              ? EdgeInsets.zero
-                              : const EdgeInsets.only(bottom: 10.0),
-                          child: RadioButton(
-                            content: Text(e.name.titleCased),
-                            checked: value == e,
-                            onChanged: (value) async {
-                              await ref
-                                  .read(appSettingsProvider)
-                                  .setWindowEffect(context, e);
-                            },
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-            Consumer(
-              builder: (context, ref, child) {
-                final value = ref.watch(
-                  appSettingsProvider.select(
-                    (settings) =>
-                        (settings.accentMode, settings.customAccent),
+                    (settings) => (settings.accentMode, settings.customAccent),
                   ),
                 );
                 final accentMode = value.$1;

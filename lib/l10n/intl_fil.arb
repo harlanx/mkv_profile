@@ -139,7 +139,6 @@
   "appDescription": "Awtomatikong i-manage at mag mux ng files ng serye o pelikula sa kadalasang conventions na ginagamit ng mga media players at media servers. Ang GUI ay intensyonal na ginawang simple at idinesenyo para sa pinaka kaunting kinakailangan na user interactions sa pamamagitan ng per profile na konpigrusayon sa pag-manage files at pag-generate ng commands na gagamitin para sa muxing process.",
   "version": "Beryson",
   "build": "Build",
-  "windowEffect": "Effect sa Window",
   "toolFound": "Nahanap ang {toolName} at maaari ng gamitin",
   "@toolFound": {
     "description": "Tool found by toolName",

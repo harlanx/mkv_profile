@@ -340,9 +340,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get build => 'Build';
 
   @override
-  String get windowEffect => 'Window Effect';
-
-  @override
   String toolFound(String toolName) {
     return '$toolName is found and is ready for use';
   }

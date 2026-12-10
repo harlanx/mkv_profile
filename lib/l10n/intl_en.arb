@@ -139,7 +139,6 @@
   "appDescription": "Automatically manage and mux series or movie files to the common conventions used by media players and media servers. The GUI is intentionally made simple and is designed for least user interactions by implementing per profile configuration to manage files and generate a command to be used on muxing process.",
   "version": "Version",
   "build": "Build",
-  "windowEffect": "Window Effect",
   "toolFound": "{toolName} is found and is ready for use",
   "@toolFound": {
     "description": "Tool found by toolName",
