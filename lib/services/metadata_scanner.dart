@@ -22,6 +22,7 @@ class MetadataScanner {
 
   // We need to unload of the dll since it can be changed in the settings on runtime.
   static void unload() {
+    _miw.close();
     _miw.library.close();
   }
 

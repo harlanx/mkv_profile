@@ -134,8 +134,13 @@ class AppData {
     if (await file.exists() && file.name == _mediainfoFile) {
       try {
         final miw = MediaInfoWrapper(dllPath: file.path);
-        final result = miw.option('Info_Version');
-        miw.library.close();
+        late final String result;
+        try {
+          result = miw.option('Info_Version');
+        } finally {
+          miw.close();
+          miw.library.close();
+        }
         if (result.isNotEmpty && result.contains('MediaInfoLib')) {
           mediaInfoLoaded = true;
           return true;
