@@ -1,0 +1,4 @@
+{
+    "season": "Season.\\d+|\\bS.\\d+|Season \\d+|\\bS \\d+",
+    "episode": "\\b(?!0)\\d{1}\\b|\\b\\d{2}\\b|(?<!\\.\\d{4})Episode\\s*\\d+|E\\s*\\d+|(?<=Season\\s|S\\s)-?"
+}

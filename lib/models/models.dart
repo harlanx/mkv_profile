@@ -8,3 +8,4 @@ export 'show.dart';
 export 'language_code.dart';
 export 'scan_error.dart';
 export 'app_update.dart';
+export 'scanning_patterns.dart';

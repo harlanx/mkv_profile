@@ -41,7 +41,13 @@ class AppSettingsNotifier extends ChangeNotifier {
   })  : mediaInfoPath =
             '${AppData.exeDir.path}\\data\\flutter_assets\\assets\\mediainfo\\MediaInfo.dll',
         mkvMergePath =
-            '${AppData.exeDir.path}\\data\\flutter_assets\\assets\\mkvmerge\\mkvmerge.exe';
+            '${AppData.exeDir.path}\\data\\flutter_assets\\assets\\mkvmerge\\mkvmerge.exe',
+        scanningPatterns = ScanningPatterns(
+          season:
+              r'\bSeason.\d+|Season \d+|Season.\d|Season\d|S.\d+|S \d+|S.\d|S\d\b',
+          episode:
+              r'\b(?!0)\d{1}\b|\b\d{2}\b|(?<!\.\d{4})Episode\s*\d+|E\s*\d+|(?<=Season\s|S\s)-?',
+        );
 
   int recursiveLimit;
   int maximumProcess;
@@ -61,6 +67,9 @@ class AppSettingsNotifier extends ChangeNotifier {
   // Tools path
   String mediaInfoPath;
   String mkvMergePath;
+
+  // Scanning patterns;
+  ScanningPatterns scanningPatterns;
 
   AppSettingsNotifier fromJson(Map<String, dynamic> json) {
     return AppSettingsNotifier(
@@ -82,7 +91,8 @@ class AppSettingsNotifier extends ChangeNotifier {
       infoPanelWidth: json['infoPanelWidth'],
     )
       ..mediaInfoPath = json['mediaInfoPath']
-      ..mkvMergePath = json['mkvMergePath'];
+      ..mkvMergePath = json['mkvMergePath']
+      ..scanningPatterns = json['scanningPatterns'];
   }
 
   Map<String, dynamic> toJson() => {
@@ -100,6 +110,7 @@ class AppSettingsNotifier extends ChangeNotifier {
         'infoPanelWidth': infoPanelWidth,
         'mediaInfoPath': mediaInfoPath,
         'mkvMergePath': mkvMergePath,
+        'scanningPatterns': scanningPatterns,
       };
 
   void load() {
@@ -121,6 +132,7 @@ class AppSettingsNotifier extends ChangeNotifier {
       infoPanelWidth = data.infoPanelWidth;
       mediaInfoPath = data.mediaInfoPath;
       mkvMergePath = data.mkvMergePath;
+      scanningPatterns = data.scanningPatterns;
     }
   }
 
@@ -202,6 +214,11 @@ class AppSettingsNotifier extends ChangeNotifier {
   Future<void> updateMkvMergePath(String path) async {
     mkvMergePath = path;
     await AppData.checkMkvMerge();
+    notifyListeners();
+  }
+
+  void updateScanningPatterns(ScanningPatterns scanningPatterns) async {
+    this.scanningPatterns = scanningPatterns;
     notifyListeners();
   }
 

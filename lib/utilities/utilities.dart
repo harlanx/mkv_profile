@@ -42,6 +42,7 @@ class Utilities {
     final response = await http.get(url);
 
     final modifiersUpdate = await _checkTextModifiersUpdate();
+    final patternsUpdate = await _checkScanningPatternsUpdate();
 
     if (response.statusCode == 200) {
       final List<dynamic> json = jsonDecode(response.body);
@@ -55,6 +56,8 @@ class Utilities {
         info: latestData,
         isModifiersOutdated: modifiersUpdate.key,
         modifiersInfo: modifiersUpdate.value ?? '',
+        isPatternsOutdated: patternsUpdate.key,
+        patternsInfo: patternsUpdate.value ?? '',
       );
     }
     return null;
@@ -63,7 +66,7 @@ class Utilities {
   static Future<MapEntry<bool, String?>> _checkTextModifiersUpdate() async {
     String latestModifiers = '';
 
-    if (!kDebugMode) {
+    if (kDebugMode) {
       final file = await rootBundle.loadString('default_modifiers.json');
       // Re-encoding to remove any formatting (compact)
       latestModifiers = jsonEncode(jsonDecode(file));
@@ -82,6 +85,32 @@ class Utilities {
     //print(latestModifiers == currentModifiers);
     if (latestModifiers.isNotEmpty && (latestModifiers != currentModifiers)) {
       return MapEntry(true, latestModifiers);
+    }
+    return const MapEntry(false, null);
+  }
+
+  static Future<MapEntry<bool, String?>> _checkScanningPatternsUpdate() async {
+    String latestPatterns = '';
+
+    if (kDebugMode) {
+      final file = await rootBundle.loadString('default_patterns.json');
+      // Re-encoding to remove any formatting (compact)
+      latestPatterns = jsonEncode(jsonDecode(file));
+    } else {
+      final url = Uri.https('api.github.com',
+          'repos/harlanx/mkv_profile/contents/default_patterns.json');
+      final response = await http.get(url, headers: {
+        HttpHeaders.acceptHeader: 'application/vnd.github.VERSION.raw'
+      });
+      if (response.statusCode == 200) {
+        // Re-encoding to remove any formatting (compact)
+        latestPatterns = jsonEncode(jsonDecode(response.body));
+      }
+    }
+    final currentPatterns = jsonEncode(AppData.appSettings.scanningPatterns);
+    //print(latestPatterns == currentPatterns);
+    if (latestPatterns.isNotEmpty && (latestPatterns != currentPatterns)) {
+      return MapEntry(true, latestPatterns);
     }
     return const MapEntry(false, null);
   }

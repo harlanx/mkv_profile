@@ -49,7 +49,7 @@ class FileGrouper {
       const seasonNumber = 1;
       final List<Video> videos = [];
       for (var v in pathData.videos) {
-        final videoEpisode = await _fetchEpisode(v.title);
+        final detectedEpisode = await _fetchEpisode(v.title);
         final Set<File> relatedFiles = {};
         // Get files with same name as the video
         relatedFiles.addAll(
@@ -58,33 +58,19 @@ class FileGrouper {
         relatedFiles.addAll(pathData.otherFiles
             .where((file) => file.parent.name == v.title)
             .toSet());
-        // Get files using S00E00 pattern
-        final sePattern = RegExp(r'S\d{2}E\d{2}');
-        relatedFiles.addAll(pathData.otherFiles.where((file) {
-          final otherFileMatch = sePattern.firstMatch(file.title);
-          final videoFileMatch = sePattern.firstMatch(v.title);
-          if (otherFileMatch == null || videoFileMatch == null) {
-            return false;
-          }
-          return otherFileMatch[0] == videoFileMatch[0];
-        }).toSet());
 
         // Get files using season number in path and episode number in file title
         for (var otherFile in pathData.otherFiles) {
-          final otherFileSeason = await _fetchSeason(otherFile.path);
           final otherFileEpisode = await _fetchEpisode(otherFile.title);
-          if (otherFileSeason != null && otherFileEpisode != null) {
-            if (seasonNumber == otherFileSeason &&
-                videoEpisode == otherFileEpisode) {
-              relatedFiles.add(otherFile);
-            }
+          if (otherFileEpisode != null && detectedEpisode == otherFileEpisode) {
+            relatedFiles.add(otherFile);
           }
         }
 
         videos.add(Video(
           mainFile: v,
           season: seasonNumber,
-          episode: videoEpisode,
+          episode: detectedEpisode,
         )
           ..addedSubtitles.addAll(await _fetchSubtitles(relatedFiles.toList()))
           ..addedAudios.addAll(await _fetchAudios(relatedFiles.toList()))
@@ -100,13 +86,10 @@ class FileGrouper {
       // Group files with detected season numbers
       for (var seasonNumber in seasonNumbers) {
         final List<Video> videos = [];
-        final season = seasonNumber.toString().padLeft(2, '0');
-        final seasonPattern = RegExp(
-            'Season$season+|Season $season+|Season.$season+|S$season+|S.$season+|S $season+',
-            caseSensitive: false);
         for (var v in pathData.videos) {
-          if (v.path.contains(seasonPattern)) {
-            final videoEpisode = await _fetchEpisode(v.title);
+          final detectedSeason = await _fetchSeason(v.path);
+          if (detectedSeason != null && detectedSeason == seasonNumber) {
+            final detectedEpisode = await _fetchEpisode(v.title);
             final Set<File> relatedFiles = {};
             // Get files with same name as the video
             relatedFiles.addAll(pathData.otherFiles
@@ -116,24 +99,14 @@ class FileGrouper {
             relatedFiles.addAll(pathData.otherFiles
                 .where((element) => element.parent.name == v.title)
                 .toSet());
-            // Get files using S00E00 pattern
-            final sePattern = RegExp(r'S\d{2}E\d{2}');
-            relatedFiles.addAll(pathData.otherFiles.where((file) {
-              final otherFileMatch = sePattern.firstMatch(file.title);
-              final videoFileMatch = sePattern.firstMatch(v.title);
-              if (otherFileMatch == null || videoFileMatch == null) {
-                return false;
-              }
-              return otherFileMatch[0] == videoFileMatch[0];
-            }).toSet());
-
-            // Get files using season number in path and episode number in file title
+            // Get files with the same detected season and episode number
+            // Maybe add option to disable this in the future
             for (var otherFile in pathData.otherFiles) {
-              final otherFileSeason = await _fetchSeason(otherFile.parent.path);
+              final otherFileSeason = await _fetchSeason(otherFile.path);
               final otherFileEpisode = await _fetchEpisode(otherFile.title);
               if (otherFileSeason != null && otherFileEpisode != null) {
-                if (seasonNumber == otherFileSeason &&
-                    videoEpisode == otherFileEpisode) {
+                if (detectedSeason == otherFileSeason &&
+                    detectedEpisode == otherFileEpisode) {
                   relatedFiles.add(otherFile);
                 }
               }
@@ -142,7 +115,7 @@ class FileGrouper {
             videos.add(Video(
               mainFile: v,
               season: seasonNumber,
-              episode: videoEpisode,
+              episode: detectedEpisode,
             )
               ..addedSubtitles
                   .addAll(await _fetchSubtitles(relatedFiles.toList()))
@@ -183,7 +156,7 @@ class FileGrouper {
     int? result;
     // Extract the season string
     final seasonPattern = RegExp(
-      r'Season.\d+|\bS.\d+|Season \d+|\bS \d+',
+      AppData.appSettings.scanningPatterns.season,
       caseSensitive: false,
     );
     final seasonMatch = seasonPattern.stringMatch(text);
@@ -202,17 +175,19 @@ class FileGrouper {
   static Future<int?> _fetchEpisode(String text) async {
     int? result;
     // Extract the episode string
+    // TODO: Test this.
+    // TODO: Add when folder title is changed it will also change the video titles
     final episodePattern = RegExp(
-      r'(?<!\.\d{4})Episode\s*\d+|E\s*\d+|(?<=Season\s|S\s)-?\b\d{2}\b',
+      AppData.appSettings.scanningPatterns.episode,
       caseSensitive: false,
     );
     final episodeMatch = episodePattern.stringMatch(text);
     if (episodeMatch != null) {
-      // Extract the season number
+      // Extract the episode number
       final numberPattern = RegExp(r'\d+', caseSensitive: false);
       final numberMatch = numberPattern.stringMatch(episodeMatch);
       if (numberMatch != null) {
-        // Parse season number string to int
+        // Parse episode number string to int
         result = int.parse(numberMatch);
       }
     }
