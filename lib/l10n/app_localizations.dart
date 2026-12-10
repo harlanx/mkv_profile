@@ -934,6 +934,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Season and episode patterns are updated to latest!'**
   String get patternsUpdated;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @setAsDefaultLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Set as default language'**
+  String get setAsDefaultLanguage;
+
+  /// No description provided for @mediaInfoToolInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'MKV Profile uses MediaInfo to read file metadata. Configure MediaInfo in Settings > Miscellaneous and select the correct 64-bit MediaInfo.dll file.'**
+  String get mediaInfoToolInstruction;
+
+  /// No description provided for @mkvmergeToolInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'MKV Profile uses mkvmerge to create and modify media files. Configure mkvmerge in Settings > Miscellaneous and select the mkvmerge.exe file.'**
+  String get mkvmergeToolInstruction;
+
+  /// No description provided for @scanNoVideosFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No supported video files were found in this folder.'**
+  String get scanNoVideosFound;
+
+  /// No description provided for @scanDirectoryLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'The directory scan limit was reached. Increase it in Settings > Preferences to scan this folder.'**
+  String get scanDirectoryLimit;
+
+  /// No description provided for @scanNoCorrelation.
+  ///
+  /// In en, this message translates to:
+  /// **'The files could not be grouped into a movie or series.'**
+  String get scanNoCorrelation;
+
+  /// No description provided for @noSubtitlesForSeasons.
+  ///
+  /// In en, this message translates to:
+  /// **'No subtitles were found for: {seasons}'**
+  String noSubtitlesForSeasons(String seasons);
 }
 
 class _AppLocalizationsDelegate

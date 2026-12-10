@@ -290,52 +290,58 @@ class PreferencesSection extends ConsumerWidget {
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            IconButton(
-                              icon: const Icon(FluentIcons.edit),
-                              onPressed: !isDefault
-                                  ? () {
-                                      Navigator.push(
-                                        context,
-                                        FluentPageRoute(
-                                          builder: (context) {
-                                            return ProfilePage(
-                                              sourceProfile: p,
-                                              isNew: false,
-                                            );
-                                          },
-                                        ),
-                                      );
-                                    }
-                                  : null,
+                            Tooltip(
+                              message: l10n.edit,
+                              child: IconButton(
+                                icon: const Icon(FluentIcons.edit),
+                                onPressed: !isDefault
+                                    ? () {
+                                        Navigator.push(
+                                          context,
+                                          FluentPageRoute(
+                                            builder: (context) {
+                                              return ProfilePage(
+                                                sourceProfile: p,
+                                                isNew: false,
+                                              );
+                                            },
+                                          ),
+                                        );
+                                      }
+                                    : null,
+                              ),
                             ),
                             const SizedBox(width: 6),
-                            IconButton(
-                              icon: const Icon(FluentIcons.delete),
-                              onPressed: !isDefault
-                                  ? () async {
-                                      await showDialog<bool>(
-                                        context: context,
-                                        builder: (context) {
-                                          return DeleteDialog(
-                                            l10n.profile,
-                                            p.name,
-                                          );
-                                        },
-                                      ).then((value) {
-                                        if ((value ?? false) &&
-                                            context.mounted) {
-                                          // Set profile to none if it's assigned to anything before it gets deleted.
-                                          ref
-                                              .read(showListProvider)
-                                              .modifiedProfile(p);
-                                          ref
-                                              .read(taskListProvider)
-                                              .modifiedProfile(p);
-                                          profiles.remove(p.id);
-                                        }
-                                      });
-                                    }
-                                  : null,
+                            Tooltip(
+                              message: l10n.remove,
+                              child: IconButton(
+                                icon: const Icon(FluentIcons.delete),
+                                onPressed: !isDefault
+                                    ? () async {
+                                        await showDialog<bool>(
+                                          context: context,
+                                          builder: (context) {
+                                            return DeleteDialog(
+                                              l10n.profile,
+                                              p.name,
+                                            );
+                                          },
+                                        ).then((value) {
+                                          if ((value ?? false) &&
+                                              context.mounted) {
+                                            // Set profile to none if it's assigned to anything before it gets deleted.
+                                            ref
+                                                .read(showListProvider)
+                                                .modifiedProfile(p);
+                                            ref
+                                                .read(taskListProvider)
+                                                .modifiedProfile(p);
+                                            profiles.remove(p.id);
+                                          }
+                                        });
+                                      }
+                                    : null,
+                              ),
                             ),
                           ],
                         ),

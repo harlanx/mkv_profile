@@ -53,29 +53,99 @@ class AppSettingsNotifier extends ChangeNotifier {
   ScanningPatterns scanningPatterns;
 
   AppSettingsNotifier fromJson(Map<String, dynamic> json) {
+    final rawWindowSize = json['windowSize'];
+    final windowSize = rawWindowSize is Map
+        ? rawWindowSize
+        : const <String, dynamic>{};
+    final rawPatterns = json['scanningPatterns'];
+    var patterns = scanningPatterns;
+    if (rawPatterns is Map) {
+      try {
+        final restoredPatterns = ScanningPatterns.fromJson(
+          Map<String, dynamic>.from(rawPatterns),
+        );
+        _validateScanningPatterns(restoredPatterns);
+        patterns = restoredPatterns;
+      } on Object catch (error) {
+        debugPrint('Ignoring invalid scanning patterns: $error');
+      }
+    }
+
+    final restoredRecursiveLimit = _readInt(
+      json['recursiveLimit'],
+      recursiveLimit,
+    );
+    final restoredMaximumProcess = _readInt(
+      json['maximumProcess'],
+      maximumProcess,
+    );
+
     return AppSettingsNotifier(
-        recursiveLimit: json['recursiveLimit'],
-        maximumProcess: json['maximumProcess'],
-        textMatchingAlgorithm: MatchingAlgorithm.values.byName(
+        recursiveLimit: restoredRecursiveLimit > 0
+            ? restoredRecursiveLimit
+            : recursiveLimit,
+        maximumProcess: restoredMaximumProcess > 0
+            ? restoredMaximumProcess
+            : maximumProcess,
+        textMatchingAlgorithm: _readEnum(
+          MatchingAlgorithm.values,
           json['textMatchingAlgorithm'],
+          textMatchingAlgorithm,
         ),
-        themeMode: ThemeMode.values.byName(json['themeMode']),
-        accentMode: AccentMode.values.byName(json['accentMode']),
-        customAccent: Color(json['customAccent']),
-        locale: Locale(json['locale']),
+        themeMode: _readEnum(ThemeMode.values, json['themeMode'], themeMode),
+        accentMode: _readEnum(
+          AccentMode.values,
+          json['accentMode'],
+          accentMode,
+        ),
+        customAccent: Color(
+          _readInt(json['customAccent'], customAccent.toARGB32()),
+        ),
+        locale: Locale(_readString(json['locale'], locale.languageCode)),
         windowSize: Size(
-          json['windowSize']['width'],
-          json['windowSize']['height'],
+          _readPositiveDouble(windowSize['width'], this.windowSize.width),
+          _readPositiveDouble(windowSize['height'], this.windowSize.height),
         ),
-        isMaximized: json['isMaximized'],
-        folderPanelWidth: json['folderPanelWidth'],
-        infoPanelWidth: json['infoPanelWidth'],
+        isMaximized: _readBool(json['isMaximized'], isMaximized),
+        folderPanelWidth: _readPositiveDouble(
+          json['folderPanelWidth'],
+          folderPanelWidth,
+        ),
+        infoPanelWidth: _readPositiveDouble(
+          json['infoPanelWidth'],
+          infoPanelWidth,
+        ),
       )
-      ..mediaInfoPath = json['mediaInfoPath']
-      ..mkvMergePath = json['mkvMergePath']
-      ..scanningPatterns = ScanningPatterns.fromJson(
-        Map<String, dynamic>.from(json['scanningPatterns'] as Map),
-      );
+      ..mediaInfoPath = _readString(json['mediaInfoPath'], mediaInfoPath)
+      ..mkvMergePath = _readString(json['mkvMergePath'], mkvMergePath)
+      ..scanningPatterns = patterns;
+  }
+
+  int _readInt(Object? value, int fallback) =>
+      value is num ? value.toInt() : fallback;
+
+  double _readPositiveDouble(Object? value, double fallback) =>
+      value is num && value.isFinite && value > 0 ? value.toDouble() : fallback;
+
+  bool _readBool(Object? value, bool fallback) =>
+      value is bool ? value : fallback;
+
+  String _readString(Object? value, String fallback) =>
+      value is String && value.isNotEmpty ? value : fallback;
+
+  T _readEnum<T extends Enum>(List<T> values, Object? name, T fallback) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return fallback;
+  }
+
+  void _validateScanningPatterns(ScanningPatterns patterns) {
+    if (patterns.season.trim().isEmpty || patterns.episode.trim().isEmpty) {
+      throw const FormatException('Scanning patterns cannot be empty.');
+    }
+    RegExp(patterns.season);
+    RegExp(patterns.episode);
   }
 
   Map<String, dynamic> toJson() => {
@@ -99,21 +169,29 @@ class AppSettingsNotifier extends ChangeNotifier {
     final appSettingsJson = AppDatabase.getString('AppSettings');
 
     if (appSettingsJson != null) {
-      final data = fromJson(jsonDecode(appSettingsJson));
-      recursiveLimit = data.recursiveLimit;
-      maximumProcess = data.maximumProcess;
-      textMatchingAlgorithm = data.textMatchingAlgorithm;
-      themeMode = data.themeMode;
-      accentMode = data.accentMode;
-      customAccent = data.customAccent;
-      locale = data.locale;
-      windowSize = data.windowSize;
-      isMaximized = data.isMaximized;
-      folderPanelWidth = data.folderPanelWidth;
-      infoPanelWidth = data.infoPanelWidth;
-      mediaInfoPath = data.mediaInfoPath;
-      mkvMergePath = data.mkvMergePath;
-      scanningPatterns = data.scanningPatterns;
+      try {
+        final decoded = jsonDecode(appSettingsJson);
+        if (decoded is! Map) {
+          throw const FormatException('Settings must be a JSON object.');
+        }
+        final data = fromJson(Map<String, dynamic>.from(decoded));
+        recursiveLimit = data.recursiveLimit;
+        maximumProcess = data.maximumProcess;
+        textMatchingAlgorithm = data.textMatchingAlgorithm;
+        themeMode = data.themeMode;
+        accentMode = data.accentMode;
+        customAccent = data.customAccent;
+        locale = data.locale;
+        windowSize = data.windowSize;
+        isMaximized = data.isMaximized;
+        folderPanelWidth = data.folderPanelWidth;
+        infoPanelWidth = data.infoPanelWidth;
+        mediaInfoPath = data.mediaInfoPath;
+        mkvMergePath = data.mkvMergePath;
+        scanningPatterns = data.scanningPatterns;
+      } on Object catch (error) {
+        debugPrint('Ignoring invalid saved app settings: $error');
+      }
     }
   }
 
@@ -182,6 +260,12 @@ class AppSettingsNotifier extends ChangeNotifier {
   }
 
   void updateScanningPatterns(ScanningPatterns scanningPatterns) {
+    try {
+      _validateScanningPatterns(scanningPatterns);
+    } on Object catch (error) {
+      debugPrint('Ignoring invalid scanning patterns: $error');
+      return;
+    }
     this.scanningPatterns = scanningPatterns;
     notifyListeners();
   }

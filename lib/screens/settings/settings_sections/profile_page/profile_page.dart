@@ -1,4 +1,5 @@
 import 'dart:ui';
+
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart' as mt;
@@ -14,16 +15,14 @@ import '../../../../utilities/utilities.dart';
 import 'profile_page_dialogs.dart';
 
 class ProfilePage extends StatelessWidget {
-  ProfilePage({
-    super.key,
-    required this.sourceProfile,
-    required this.isNew,
-  }) {
+  ProfilePage({super.key, required this.sourceProfile, required this.isNew}) {
     if (isNew) {
       // Default profile (Shouldn't be deleted nor edited) so we just clone it.
       // This is for creating new profile.
-      editProfile =
-          sourceProfile.copyWith(name: 'My New Profile', isDefault: false);
+      editProfile = sourceProfile.copyWith(
+        name: 'My New Profile',
+        isDefault: false,
+      );
     } else {
       // This is for editing existing profiles.
       editProfile = sourceProfile.copyWith();
@@ -32,22 +31,30 @@ class ProfilePage extends StatelessWidget {
   final UserProfile sourceProfile;
   late final UserProfile editProfile;
   final bool isNew;
-  late final showTitleCtrl =
-      TextEditingController(text: editProfile.showTitleFormat);
-  late final videoTitleCtrl =
-      TextEditingController(text: editProfile.videoTitleFormat);
-  late final audioTitleCtrl =
-      TextEditingController(text: editProfile.audioTitleFormat);
-  late final subtitleTitleCtrl =
-      TextEditingController(text: editProfile.subtitleTitleFormat);
-  late final videoExtraCtrl =
-      TextEditingController(text: editProfile.videoExtraOptions);
-  late final audioExtraCtrl =
-      TextEditingController(text: editProfile.audioExtraOptions);
-  late final subtitleExtraCtrl =
-      TextEditingController(text: editProfile.subtitleExtraOptions);
-  late final attachmentExtraCtrl =
-      TextEditingController(text: editProfile.attachmentExtraOptions);
+  late final showTitleCtrl = TextEditingController(
+    text: editProfile.showTitleFormat,
+  );
+  late final videoTitleCtrl = TextEditingController(
+    text: editProfile.videoTitleFormat,
+  );
+  late final audioTitleCtrl = TextEditingController(
+    text: editProfile.audioTitleFormat,
+  );
+  late final subtitleTitleCtrl = TextEditingController(
+    text: editProfile.subtitleTitleFormat,
+  );
+  late final videoExtraCtrl = TextEditingController(
+    text: editProfile.videoExtraOptions,
+  );
+  late final audioExtraCtrl = TextEditingController(
+    text: editProfile.audioExtraOptions,
+  );
+  late final subtitleExtraCtrl = TextEditingController(
+    text: editProfile.subtitleExtraOptions,
+  );
+  late final attachmentExtraCtrl = TextEditingController(
+    text: editProfile.attachmentExtraOptions,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -69,897 +76,728 @@ class ProfilePage extends StatelessWidget {
       child: NavigationView(
         appBar: FluentAppBar(context: context),
         content: ProviderScope(
-          overrides: [currentUserProfileProvider.overrideWithValue(editProfile)],
+          overrides: [
+            currentUserProfileProvider.overrideWithValue(editProfile),
+          ],
           child: Consumer(
             builder: (context, ref, child) {
               final profile = ref.watch(currentUserProfileProvider);
-                return ScaffoldPage(
-                  padding: EdgeInsets.zero,
-                  header: CommandBarCard(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 25.0, vertical: 8.0),
-                    margin: const EdgeInsets.only(bottom: 10.0),
-                    child: CommandBar(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.start,
-                      primaryItems: [
-                        CommandBarButton(
-                          icon: const Icon(FluentIcons.save),
-                          label: Text(l10n.save),
-                          onPressed: () => _saveChanges(context),
-                        ),
-                        CommandBarButton(
-                          icon: const Icon(FluentIcons.cancel),
-                          label: Text(l10n.cancel),
-                          onPressed: () => Navigator.maybePop(context),
-                        ),
-                      ],
-                    ),
+              return ScaffoldPage(
+                padding: EdgeInsets.zero,
+                header: CommandBarCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 25.0,
+                    vertical: 8.0,
                   ),
-                  content: ListView(
-                    padding: const EdgeInsets.symmetric(horizontal: 25),
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            profile.name,
-                            style: theme.typography.title,
-                          ),
-                          const SizedBox(width: 6),
-                          IconButton(
+                  margin: const EdgeInsets.only(bottom: 10.0),
+                  child: CommandBar(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.start,
+                    primaryItems: [
+                      CommandBarButton(
+                        icon: const Icon(FluentIcons.save),
+                        label: Text(l10n.save),
+                        onPressed: () => _saveChanges(context),
+                      ),
+                      CommandBarButton(
+                        icon: const Icon(FluentIcons.cancel),
+                        label: Text(l10n.cancel),
+                        onPressed: () => Navigator.maybePop(context),
+                      ),
+                    ],
+                  ),
+                ),
+                content: ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 25),
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(profile.name, style: theme.typography.title),
+                        const SizedBox(width: 6),
+                        Tooltip(
+                          message: l10n.edit,
+                          child: IconButton(
                             icon: const Icon(FluentIcons.edit),
                             onPressed: () => _updateNameDialog(context),
                           ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Expander(
+                      header: Text(l10n.titleTemplate('Show')),
+                      trailing: Text(editProfile.showTitleFormat),
+                      content: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TextBox(
+                            controller: showTitleCtrl,
+                            onChanged: (value) {
+                              editProfile.update(showTitleFormat: value);
+                            },
+                          ),
+                          const SizedBox(height: 10),
+                          InfoLabel(
+                            label: l10n.availableVariables('Show'),
+                            labelStyle: theme.typography.bodyStrong,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text.rich(
+                                  TextSpan(
+                                    text: '${l10n.note}: ',
+                                    style: theme.typography.bodyStrong,
+                                    children: [
+                                      TextSpan(
+                                        text: l10n.showTitleNote,
+                                        style: theme.typography.body,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Wrap(
+                                  direction: Axis.horizontal,
+                                  runSpacing: 6,
+                                  spacing: 6,
+                                  children: [
+                                    for (var variable
+                                        in UserProfile.showTitleVars) ...[
+                                      Button(
+                                        child: Text(variable),
+                                        onPressed: () async {
+                                          await Clipboard.setData(
+                                            ClipboardData(text: variable),
+                                          ).then((_) {
+                                            if (context.mounted) {
+                                              displayInfoBar(
+                                                context,
+                                                builder: (context, close) {
+                                                  return InfoBar(
+                                                    title: Text(
+                                                      l10n.copiedHint,
+                                                    ),
+                                                    action: Tooltip(
+                                                      message: l10n.close,
+                                                      child: IconButton(
+                                                        icon: const Icon(
+                                                          FluentIcons.clear,
+                                                        ),
+                                                        onPressed: close,
+                                                      ),
+                                                    ),
+                                                    severity:
+                                                        InfoBarSeverity.info,
+                                                  );
+                                                },
+                                              );
+                                            }
+                                          });
+                                        },
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
-                      const SizedBox(height: 10),
-                      Expander(
-                        header: Text(l10n.titleTemplate('Show')),
-                        trailing: Text(editProfile.showTitleFormat),
-                        content: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TextBox(
-                              controller: showTitleCtrl,
-                              onChanged: (value) {
-                                editProfile.update(showTitleFormat: value);
-                              },
-                            ),
-                            const SizedBox(height: 10),
-                            InfoLabel(
-                              label: l10n.availableVariables('Show'),
-                              labelStyle: theme.typography.bodyStrong,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text.rich(
-                                    TextSpan(
-                                      text: '${l10n.note}: ',
-                                      style: theme.typography.bodyStrong,
-                                      children: [
-                                        TextSpan(
-                                          text: l10n.showTitleNote,
-                                          style: theme.typography.body,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Wrap(
-                                    direction: Axis.horizontal,
-                                    runSpacing: 6,
-                                    spacing: 6,
-                                    children: [
-                                      for (var variable
-                                          in UserProfile.showTitleVars) ...[
-                                        Button(
-                                          child: Text(variable),
-                                          onPressed: () async {
-                                            await Clipboard.setData(
-                                                    ClipboardData(
-                                                        text: variable))
-                                                .then((_) {
-                                              if (context.mounted) {
-                                                displayInfoBar(context,
-                                                    builder: (context, close) {
-                                                  return InfoBar(
-                                                    title:
-                                                        Text(l10n.copiedHint),
-                                                    action: IconButton(
-                                                      icon: const Icon(
-                                                          FluentIcons.clear),
-                                                      onPressed: close,
-                                                    ),
-                                                    severity:
-                                                        InfoBarSeverity.info,
-                                                  );
-                                                });
-                                              }
-                                            });
-                                          },
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Expander(
-                        header: Text(l10n.titleTemplate('Video')),
-                        trailing: Text(editProfile.videoTitleFormat),
-                        content: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TextBox(
-                              controller: videoTitleCtrl,
-                              onChanged: (value) {
-                                editProfile.update(videoTitleFormat: value);
-                              },
-                            ),
-                            const SizedBox(height: 10),
-                            InfoLabel(
-                              label: l10n.availableVariables('Video'),
-                              labelStyle: theme.typography.bodyStrong,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text.rich(
-                                    TextSpan(
-                                      text: '${l10n.note}: ',
-                                      style: theme.typography.bodyStrong,
-                                      children: [
-                                        TextSpan(
-                                          text: l10n.videoTitleNote,
-                                          style: theme.typography.body,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Wrap(
-                                    direction: Axis.horizontal,
-                                    runSpacing: 6,
-                                    spacing: 6,
-                                    children: [
-                                      for (var variable
-                                          in UserProfile.videoTitleVars) ...[
-                                        Button(
-                                          child: Text(variable),
-                                          onPressed: () async {
-                                            await Clipboard.setData(
-                                                    ClipboardData(
-                                                        text: variable))
-                                                .then((_) {
-                                              if (context.mounted) {
-                                                displayInfoBar(context,
-                                                    builder: (context, close) {
-                                                  return InfoBar(
-                                                    title:
-                                                        Text(l10n.copiedHint),
-                                                    action: IconButton(
-                                                      icon: const Icon(
-                                                          FluentIcons.clear),
-                                                      onPressed: close,
-                                                    ),
-                                                    severity:
-                                                        InfoBarSeverity.info,
-                                                  );
-                                                });
-                                              }
-                                            });
-                                          },
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Expander(
-                        header: Text(l10n.titleTemplate('Audio')),
-                        trailing: Text(editProfile.audioTitleFormat),
-                        content: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TextBox(
-                              controller: audioTitleCtrl,
-                              onChanged: (value) {
-                                editProfile.update(subtitleTitleFormat: value);
-                              },
-                            ),
-                            const SizedBox(height: 10),
-                            InfoLabel(
-                              label: l10n.availableVariables('Audio'),
-                              labelStyle: theme.typography.bodyStrong,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text.rich(
-                                    TextSpan(
-                                      text: '${l10n.note}: ',
-                                      style: theme.typography.bodyStrong,
-                                      children: [
-                                        TextSpan(
-                                          text: l10n.audioTitleNote,
-                                          style: theme.typography.body,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Wrap(
-                                    direction: Axis.horizontal,
-                                    runSpacing: 6,
-                                    spacing: 6,
-                                    children: [
-                                      for (var variable
-                                          in UserProfile.audioTitleVars) ...[
-                                        Button(
-                                          child: Text(variable),
-                                          onPressed: () async {
-                                            await Clipboard.setData(
-                                                    ClipboardData(
-                                                        text: variable))
-                                                .then((_) {
-                                              if (context.mounted) {
-                                                displayInfoBar(context,
-                                                    builder: (context, close) {
-                                                  return InfoBar(
-                                                    title:
-                                                        Text(l10n.copiedHint),
-                                                    action: IconButton(
-                                                      icon: const Icon(
-                                                          FluentIcons.clear),
-                                                      onPressed: close,
-                                                    ),
-                                                    severity:
-                                                        InfoBarSeverity.info,
-                                                  );
-                                                });
-                                              }
-                                            });
-                                          },
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Expander(
-                        header: Text(l10n.titleTemplate('Subtitle')),
-                        trailing: Text(editProfile.subtitleTitleFormat),
-                        content: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TextBox(
-                              controller: subtitleTitleCtrl,
-                              onChanged: (value) {
-                                editProfile.update(subtitleTitleFormat: value);
-                              },
-                            ),
-                            const SizedBox(height: 10),
-                            InfoLabel(
-                              label: l10n.availableVariables('Subtitle'),
-                              labelStyle: theme.typography.bodyStrong,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text.rich(
-                                    TextSpan(
-                                      text: '${l10n.note}: ',
-                                      style: theme.typography.bodyStrong,
-                                      children: [
-                                        TextSpan(
-                                          text: l10n.subtitleTitleNote,
-                                          style: theme.typography.body,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Wrap(
-                                    direction: Axis.horizontal,
-                                    runSpacing: 6,
-                                    spacing: 6,
-                                    children: [
-                                      for (var variable
-                                          in UserProfile.subtitleTitleVars) ...[
-                                        Button(
-                                          child: Text(variable),
-                                          onPressed: () async {
-                                            await Clipboard.setData(
-                                                    ClipboardData(
-                                                        text: variable))
-                                                .then((_) {
-                                              if (context.mounted) {
-                                                displayInfoBar(context,
-                                                    builder: (context, close) {
-                                                  return InfoBar(
-                                                    title:
-                                                        Text(l10n.copiedHint),
-                                                    action: IconButton(
-                                                      icon: const Icon(
-                                                          FluentIcons.clear),
-                                                      onPressed: close,
-                                                    ),
-                                                    severity:
-                                                        InfoBarSeverity.info,
-                                                  );
-                                                });
-                                              }
-                                            });
-                                          },
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Expander(
-                        header: Text(l10n.trackExtraOptions('Video')),
-                        trailing: Text(
-                          editProfile.videoExtraOptions,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        content: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TextBox(
-                              controller: videoExtraCtrl,
-                              onChanged: (value) {
-                                editProfile.update(videoExtraOptions: value);
-                              },
-                            ),
-                            const SizedBox(height: 10),
-                            Text.rich(
-                              TextSpan(
-                                text: l10n.extraOptions,
-                                children: [
-                                  WidgetSpan(
-                                    child: Tooltip(
-                                      message: 'MKVMerge ${l10n.documentation}',
-                                      child: RichText(
-                                        text: TextSpan(
-                                          text: ' [?]',
-                                          style: theme.typography.bodyStrong
-                                              ?.copyWith(
-                                            color: theme.accentColor.defaultBrushFor(
-                                              theme.brightness,
-                                            ),
-                                          ),
-                                          recognizer: TapGestureRecognizer()
-                                            ..onTap = () async {
-                                              const url =
-                                                  r'https://mkvtoolnix.download/doc/mkvmerge.html';
-                                              if (await canLaunchUrl(
-                                                  Uri.parse(url))) {
-                                                await launchUrl(Uri.parse(url));
-                                              }
-                                            },
-                                        ),
-                                      ),
-                                    ),
-                                  ),
+                    ),
+                    Expander(
+                      header: Text(l10n.titleTemplate('Video')),
+                      trailing: Text(editProfile.videoTitleFormat),
+                      content: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TextBox(
+                            controller: videoTitleCtrl,
+                            onChanged: (value) {
+                              editProfile.update(videoTitleFormat: value);
+                            },
+                          ),
+                          const SizedBox(height: 10),
+                          InfoLabel(
+                            label: l10n.availableVariables('Video'),
+                            labelStyle: theme.typography.bodyStrong,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text.rich(
                                   TextSpan(
-                                    text: ': ${l10n.extraOptionsHint}',
-                                  ),
-                                ],
-                              ),
-                              style: theme.typography.bodyStrong,
-                            ),
-                          ],
-                        ),
-                      ),
-                      Expander(
-                        header: Text(l10n.trackExtraOptions('Audio')),
-                        trailing: Text(
-                          editProfile.audioExtraOptions,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        content: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TextBox(
-                              controller: audioExtraCtrl,
-                              onChanged: (value) {
-                                editProfile.update(audioExtraOptions: value);
-                              },
-                            ),
-                            const SizedBox(height: 10),
-                            Text.rich(
-                              TextSpan(
-                                text: l10n.extraOptions,
-                                children: [
-                                  WidgetSpan(
-                                    child: Tooltip(
-                                      message: 'MKVMerge ${l10n.documentation}',
-                                      child: RichText(
-                                        text: TextSpan(
-                                          text: ' [?]',
-                                          style: theme.typography.bodyStrong
-                                              ?.copyWith(
-                                            color: theme.accentColor.defaultBrushFor(
-                                              theme.brightness,
-                                            ),
-                                          ),
-                                          recognizer: TapGestureRecognizer()
-                                            ..onTap = () async {
-                                              const url =
-                                                  r'https://mkvtoolnix.download/doc/mkvmerge.html';
-                                              if (await canLaunchUrl(
-                                                  Uri.parse(url))) {
-                                                await launchUrl(Uri.parse(url));
-                                              }
-                                            },
-                                        ),
+                                    text: '${l10n.note}: ',
+                                    style: theme.typography.bodyStrong,
+                                    children: [
+                                      TextSpan(
+                                        text: l10n.videoTitleNote,
+                                        style: theme.typography.body,
                                       ),
-                                    ),
-                                  ),
-                                  TextSpan(
-                                    text: ': ${l10n.extraOptionsHint}',
-                                  ),
-                                ],
-                              ),
-                              style: theme.typography.bodyStrong,
-                            ),
-                          ],
-                        ),
-                      ),
-                      Expander(
-                        header: Text(l10n.trackExtraOptions('Subtitle')),
-                        trailing: Text(
-                          editProfile.subtitleExtraOptions,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        content: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TextBox(
-                              controller: subtitleExtraCtrl,
-                              onChanged: (value) {
-                                editProfile.update(subtitleExtraOptions: value);
-                              },
-                            ),
-                            const SizedBox(height: 10),
-                            Text.rich(
-                              TextSpan(
-                                text: l10n.extraOptions,
-                                children: [
-                                  WidgetSpan(
-                                    child: Tooltip(
-                                      message: 'MKVMerge ${l10n.documentation}',
-                                      child: RichText(
-                                        text: TextSpan(
-                                          text: ' [?]',
-                                          style: theme.typography.bodyStrong
-                                              ?.copyWith(
-                                            color: theme.accentColor.defaultBrushFor(
-                                              theme.brightness,
-                                            ),
-                                          ),
-                                          recognizer: TapGestureRecognizer()
-                                            ..onTap = () async {
-                                              const url =
-                                                  r'https://mkvtoolnix.download/doc/mkvmerge.html';
-                                              if (await canLaunchUrl(
-                                                  Uri.parse(url))) {
-                                                await launchUrl(Uri.parse(url));
-                                              }
-                                            },
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  TextSpan(
-                                    text: ': ${l10n.extraOptionsHint}',
-                                  ),
-                                ],
-                              ),
-                              style: theme.typography.bodyStrong,
-                            ),
-                          ],
-                        ),
-                      ),
-                      Expander(
-                        header: Text(l10n.trackExtraOptions('Attachment')),
-                        trailing: Text(
-                          editProfile.attachmentExtraOptions,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        content: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TextBox(
-                              controller: attachmentExtraCtrl,
-                              onChanged: (value) {
-                                editProfile.update(
-                                    attachmentExtraOptions: value);
-                              },
-                            ),
-                            const SizedBox(height: 10),
-                            Text.rich(
-                              TextSpan(
-                                text: l10n.extraOptions,
-                                children: [
-                                  WidgetSpan(
-                                    child: Tooltip(
-                                      message: 'MKVMerge ${l10n.documentation}',
-                                      child: RichText(
-                                        text: TextSpan(
-                                          text: ' [?]',
-                                          style: theme.typography.bodyStrong
-                                              ?.copyWith(
-                                            color: theme.accentColor.defaultBrushFor(
-                                              theme.brightness,
-                                            ),
-                                          ),
-                                          recognizer: TapGestureRecognizer()
-                                            ..onTap = () async {
-                                              const url =
-                                                  r'https://mkvtoolnix.download/doc/mkvmerge.html';
-                                              if (await canLaunchUrl(
-                                                  Uri.parse(url))) {
-                                                await launchUrl(Uri.parse(url));
-                                              }
-                                            },
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  TextSpan(
-                                    text: ': ${l10n.extraOptionsHint}',
-                                  ),
-                                ],
-                              ),
-                              style: theme.typography.bodyStrong,
-                            ),
-                          ],
-                        ),
-                      ),
-                      // Select Audio Languages
-                      Expander(
-                        header: Text(l10n.selectAudioLanguageToInclude),
-                        trailing: Visibility(
-                          visible: profile.defaultAudioLanguage.isNotEmpty,
-                          child: Text(profile.defaultAudioLanguage.isNotEmpty
-                              ? AppData.languageCodes
-                                  .identifyByCode(profile.defaultAudioLanguage)
-                                  .name
-                              : ''),
-                        ),
-                        content: ConstrainedBox(
-                          constraints: const BoxConstraints(maxHeight: 500),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  Text(' ${l10n.languages}: '),
-                                  Flexible(
-                                    child: AutoSuggestBox<LanguageCode>(
-                                      key: const Key('Search Languages'),
-                                      trailingIcon:
-                                          const Icon(FluentIcons.search),
-                                      sorter: Utilities.searchSorter,
-                                      onSelected: (selected) {
-                                        if (selected.value != null) {
-                                          profile.updateAudioLanguages(
-                                              selected.value!.iso6393);
-                                        }
-                                      },
-                                      items: List.from(
-                                        AppData.languageCodes.items.map(
-                                          (code) {
-                                            return AutoSuggestBoxItem(
-                                              value: code,
-                                              label: code.fullCleanName,
-                                            );
-                                          },
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Flexible(
-                                child: InfoLabel(
-                                  label: ' ${l10n.selectedLanguages}: ',
-                                  child: ReorderableListView.builder(
-                                    shrinkWrap: true,
-                                    buildDefaultDragHandles: false,
-                                    itemCount:
-                                        editProfile.audioLanguages.length,
-                                    onReorderItem:
-                                        editProfile.reorderAudioLanguages,
-                                    proxyDecorator: _proxyDecorator,
-                                    itemBuilder: (context, index) {
-                                      final code = AppData.languageCodes
-                                          .identifyByCode(profile.audioLanguages
-                                              .elementAt(index));
-
-                                      final isDefault = code.iso6393 ==
-                                          editProfile.defaultAudioLanguage;
-                                      return ReorderableDragStartListener(
-                                        key: ValueKey(code),
-                                        index: index,
-                                        child: FluentTheme(
-                                          data: theme,
-                                          child: ListTile(
-                                            shape: RoundedRectangleBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(4)),
-                                            onPressed: () {},
-                                            leading: SizedBox(
-                                              height: 30,
-                                              child: Center(
-                                                child: Checkbox(
-                                                  semanticLabel: 'isDefault',
-                                                  checked: isDefault,
-                                                  onChanged: (val) => profile
-                                                      .updateDefaultAudioLanguage(
-                                                          code.iso6393),
-                                                ),
-                                              ),
-                                            ),
-                                            trailing: IconButton(
-                                              icon: const Icon(
-                                                  FluentIcons.remove),
-                                              onPressed: () => editProfile
-                                                  .updateAudioLanguages(
-                                                      code.iso6393, false),
-                                            ),
-                                            title: SizedBox(
-                                              height: 28,
-                                              child: Row(
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment.center,
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  if (code.warn) ...[
-                                                    Tooltip(
-                                                      message:
-                                                          l10n.nonIso6392Hint,
-                                                      child: const Icon(
-                                                          FluentIcons.warning),
-                                                    ),
-                                                    const SizedBox(width: 6),
-                                                  ],
-                                                  Flexible(
-                                                    child: Text(code.fullName),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      );
-                                    },
+                                    ],
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      // Select Subtitle Languages
-                      Expander(
-                        header: Text(l10n.selectSubtitleLanguageToInclude),
-                        trailing: Visibility(
-                          visible: profile.defaultSubtitleLanguage.isNotEmpty,
-                          child: Text(profile.defaultSubtitleLanguage.isNotEmpty
-                              ? AppData.languageCodes
-                                  .identifyByCode(
-                                      profile.defaultSubtitleLanguage)
-                                  .name
-                              : ''),
-                        ),
-                        content: ConstrainedBox(
-                          constraints: const BoxConstraints(maxHeight: 500),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  Text(' ${l10n.languages}: '),
-                                  Flexible(
-                                    child: AutoSuggestBox<LanguageCode>(
-                                      key: const Key('Search Languages'),
-                                      trailingIcon:
-                                          const Icon(FluentIcons.search),
-                                      sorter: Utilities.searchSorter,
-                                      onSelected: (selected) {
-                                        if (selected.value != null) {
-                                          profile.updateSubtitleLanguages(
-                                              selected.value!.iso6393);
-                                        }
-                                      },
-                                      items: List.from(
-                                        AppData.languageCodes.items.map(
-                                          (code) {
-                                            return AutoSuggestBoxItem(
-                                              value: code,
-                                              label: code.fullCleanName,
-                                            );
-                                          },
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Flexible(
-                                child: InfoLabel(
-                                  label: ' ${l10n.selectedLanguages}: ',
-                                  child: ReorderableListView.builder(
-                                    shrinkWrap: true,
-                                    buildDefaultDragHandles: false,
-                                    itemCount:
-                                        editProfile.subtitleLanguages.length,
-                                    onReorderItem:
-                                        editProfile.reorderSubtitleLanguages,
-                                    proxyDecorator: _proxyDecorator,
-                                    itemBuilder: (context, index) {
-                                      final code = AppData.languageCodes
-                                          .identifyByCode(profile
-                                              .subtitleLanguages
-                                              .elementAt(index));
-
-                                      final isDefault = code.iso6393 ==
-                                          editProfile.defaultSubtitleLanguage;
-                                      return ReorderableDragStartListener(
-                                        key: ValueKey(code),
-                                        index: index,
-                                        child: FluentTheme(
-                                          data: theme,
-                                          child: ListTile(
-                                            shape: RoundedRectangleBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(4)),
-                                            onPressed: () {},
-                                            leading: SizedBox(
-                                              height: 30,
-                                              child: Center(
-                                                child: Checkbox(
-                                                  semanticLabel: 'isDefault',
-                                                  checked: isDefault,
-                                                  onChanged: (val) => profile
-                                                      .updateDefaultSubtitleLanguage(
-                                                          code.iso6393),
-                                                ),
-                                              ),
-                                            ),
-                                            trailing: IconButton(
-                                              icon: const Icon(
-                                                  FluentIcons.remove),
-                                              onPressed: () => editProfile
-                                                  .updateSubtitleLanguages(
-                                                      code.iso6393, false),
-                                            ),
-                                            title: SizedBox(
-                                              height: 28,
-                                              child: Row(
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment.center,
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  if (code.warn) ...[
-                                                    Tooltip(
-                                                      message:
-                                                          l10n.nonIso6392Hint,
-                                                      child: const Icon(
-                                                          FluentIcons.warning),
+                                Wrap(
+                                  direction: Axis.horizontal,
+                                  runSpacing: 6,
+                                  spacing: 6,
+                                  children: [
+                                    for (var variable
+                                        in UserProfile.videoTitleVars) ...[
+                                      Button(
+                                        child: Text(variable),
+                                        onPressed: () async {
+                                          await Clipboard.setData(
+                                            ClipboardData(text: variable),
+                                          ).then((_) {
+                                            if (context.mounted) {
+                                              displayInfoBar(
+                                                context,
+                                                builder: (context, close) {
+                                                  return InfoBar(
+                                                    title: Text(
+                                                      l10n.copiedHint,
                                                     ),
-                                                    const SizedBox(width: 6),
-                                                  ],
-                                                  Flexible(
-                                                    child: Text(code.fullName),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      );
-                                    },
+                                                    action: Tooltip(
+                                                      message: l10n.close,
+                                                      child: IconButton(
+                                                        icon: const Icon(
+                                                          FluentIcons.clear,
+                                                        ),
+                                                        onPressed: close,
+                                                      ),
+                                                    ),
+                                                    severity:
+                                                        InfoBarSeverity.info,
+                                                  );
+                                                },
+                                              );
+                                            }
+                                          });
+                                        },
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expander(
+                      header: Text(l10n.titleTemplate('Audio')),
+                      trailing: Text(editProfile.audioTitleFormat),
+                      content: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TextBox(
+                            controller: audioTitleCtrl,
+                            onChanged: (value) {
+                              editProfile.update(subtitleTitleFormat: value);
+                            },
+                          ),
+                          const SizedBox(height: 10),
+                          InfoLabel(
+                            label: l10n.availableVariables('Audio'),
+                            labelStyle: theme.typography.bodyStrong,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text.rich(
+                                  TextSpan(
+                                    text: '${l10n.note}: ',
+                                    style: theme.typography.bodyStrong,
+                                    children: [
+                                      TextSpan(
+                                        text: l10n.audioTitleNote,
+                                        style: theme.typography.body,
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              ),
-                            ],
+                                Wrap(
+                                  direction: Axis.horizontal,
+                                  runSpacing: 6,
+                                  spacing: 6,
+                                  children: [
+                                    for (var variable
+                                        in UserProfile.audioTitleVars) ...[
+                                      Button(
+                                        child: Text(variable),
+                                        onPressed: () async {
+                                          await Clipboard.setData(
+                                            ClipboardData(text: variable),
+                                          ).then((_) {
+                                            if (context.mounted) {
+                                              displayInfoBar(
+                                                context,
+                                                builder: (context, close) {
+                                                  return InfoBar(
+                                                    title: Text(
+                                                      l10n.copiedHint,
+                                                    ),
+                                                    action: Tooltip(
+                                                      message: l10n.close,
+                                                      child: IconButton(
+                                                        icon: const Icon(
+                                                          FluentIcons.clear,
+                                                        ),
+                                                        onPressed: close,
+                                                      ),
+                                                    ),
+                                                    severity:
+                                                        InfoBarSeverity.info,
+                                                  );
+                                                },
+                                              );
+                                            }
+                                          });
+                                        },
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
+                        ],
                       ),
-                      Expander(
-                        header: Text(l10n.selectTrackFlagsAndReorder),
-                        content: ConstrainedBox(
-                          constraints: const BoxConstraints(maxHeight: 500),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  Text(' ${l10n.flags}: '),
-                                  Flexible(
-                                    child: AutoSuggestBox<String>(
-                                      key: const Key('Search Flags'),
-                                      trailingIcon:
-                                          const Icon(FluentIcons.search),
-                                      onSelected: (selected) {
-                                        if (selected.value != null) {
-                                          profile
-                                              .updateFlagOrder(selected.value!);
-                                        }
-                                      },
-                                      items: List.from(
-                                        TrackProperties.flagNames.map(
-                                          (flag) {
-                                            return AutoSuggestBoxItem(
-                                              value: flag,
-                                              label: flag,
-                                            );
+                    ),
+                    Expander(
+                      header: Text(l10n.titleTemplate('Subtitle')),
+                      trailing: Text(editProfile.subtitleTitleFormat),
+                      content: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TextBox(
+                            controller: subtitleTitleCtrl,
+                            onChanged: (value) {
+                              editProfile.update(subtitleTitleFormat: value);
+                            },
+                          ),
+                          const SizedBox(height: 10),
+                          InfoLabel(
+                            label: l10n.availableVariables('Subtitle'),
+                            labelStyle: theme.typography.bodyStrong,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text.rich(
+                                  TextSpan(
+                                    text: '${l10n.note}: ',
+                                    style: theme.typography.bodyStrong,
+                                    children: [
+                                      TextSpan(
+                                        text: l10n.subtitleTitleNote,
+                                        style: theme.typography.body,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Wrap(
+                                  direction: Axis.horizontal,
+                                  runSpacing: 6,
+                                  spacing: 6,
+                                  children: [
+                                    for (var variable
+                                        in UserProfile.subtitleTitleVars) ...[
+                                      Button(
+                                        child: Text(variable),
+                                        onPressed: () async {
+                                          await Clipboard.setData(
+                                            ClipboardData(text: variable),
+                                          ).then((_) {
+                                            if (context.mounted) {
+                                              displayInfoBar(
+                                                context,
+                                                builder: (context, close) {
+                                                  return InfoBar(
+                                                    title: Text(
+                                                      l10n.copiedHint,
+                                                    ),
+                                                    action: Tooltip(
+                                                      message: l10n.close,
+                                                      child: IconButton(
+                                                        icon: const Icon(
+                                                          FluentIcons.clear,
+                                                        ),
+                                                        onPressed: close,
+                                                      ),
+                                                    ),
+                                                    severity:
+                                                        InfoBarSeverity.info,
+                                                  );
+                                                },
+                                              );
+                                            }
+                                          });
+                                        },
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expander(
+                      header: Text(l10n.trackExtraOptions('Video')),
+                      trailing: Text(
+                        editProfile.videoExtraOptions,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      content: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TextBox(
+                            controller: videoExtraCtrl,
+                            onChanged: (value) {
+                              editProfile.update(videoExtraOptions: value);
+                            },
+                          ),
+                          const SizedBox(height: 10),
+                          Text.rich(
+                            TextSpan(
+                              text: l10n.extraOptions,
+                              children: [
+                                WidgetSpan(
+                                  child: Tooltip(
+                                    message: 'MKVMerge ${l10n.documentation}',
+                                    child: RichText(
+                                      text: TextSpan(
+                                        text: ' [?]',
+                                        style: theme.typography.bodyStrong
+                                            ?.copyWith(
+                                              color: theme.accentColor
+                                                  .defaultBrushFor(
+                                                    theme.brightness,
+                                                  ),
+                                            ),
+                                        recognizer: TapGestureRecognizer()
+                                          ..onTap = () async {
+                                            const url =
+                                                r'https://mkvtoolnix.download/doc/mkvmerge.html';
+                                            if (await canLaunchUrl(
+                                              Uri.parse(url),
+                                            )) {
+                                              await launchUrl(Uri.parse(url));
+                                            }
                                           },
-                                        ),
                                       ),
                                     ),
                                   ),
-                                ],
-                              ),
-                              Text(' ${l10n.selectedFlags}: '),
-                              Flexible(
+                                ),
+                                TextSpan(text: ': ${l10n.extraOptionsHint}'),
+                              ],
+                            ),
+                            style: theme.typography.bodyStrong,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expander(
+                      header: Text(l10n.trackExtraOptions('Audio')),
+                      trailing: Text(
+                        editProfile.audioExtraOptions,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      content: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TextBox(
+                            controller: audioExtraCtrl,
+                            onChanged: (value) {
+                              editProfile.update(audioExtraOptions: value);
+                            },
+                          ),
+                          const SizedBox(height: 10),
+                          Text.rich(
+                            TextSpan(
+                              text: l10n.extraOptions,
+                              children: [
+                                WidgetSpan(
+                                  child: Tooltip(
+                                    message: 'MKVMerge ${l10n.documentation}',
+                                    child: RichText(
+                                      text: TextSpan(
+                                        text: ' [?]',
+                                        style: theme.typography.bodyStrong
+                                            ?.copyWith(
+                                              color: theme.accentColor
+                                                  .defaultBrushFor(
+                                                    theme.brightness,
+                                                  ),
+                                            ),
+                                        recognizer: TapGestureRecognizer()
+                                          ..onTap = () async {
+                                            const url =
+                                                r'https://mkvtoolnix.download/doc/mkvmerge.html';
+                                            if (await canLaunchUrl(
+                                              Uri.parse(url),
+                                            )) {
+                                              await launchUrl(Uri.parse(url));
+                                            }
+                                          },
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                TextSpan(text: ': ${l10n.extraOptionsHint}'),
+                              ],
+                            ),
+                            style: theme.typography.bodyStrong,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expander(
+                      header: Text(l10n.trackExtraOptions('Subtitle')),
+                      trailing: Text(
+                        editProfile.subtitleExtraOptions,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      content: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TextBox(
+                            controller: subtitleExtraCtrl,
+                            onChanged: (value) {
+                              editProfile.update(subtitleExtraOptions: value);
+                            },
+                          ),
+                          const SizedBox(height: 10),
+                          Text.rich(
+                            TextSpan(
+                              text: l10n.extraOptions,
+                              children: [
+                                WidgetSpan(
+                                  child: Tooltip(
+                                    message: 'MKVMerge ${l10n.documentation}',
+                                    child: RichText(
+                                      text: TextSpan(
+                                        text: ' [?]',
+                                        style: theme.typography.bodyStrong
+                                            ?.copyWith(
+                                              color: theme.accentColor
+                                                  .defaultBrushFor(
+                                                    theme.brightness,
+                                                  ),
+                                            ),
+                                        recognizer: TapGestureRecognizer()
+                                          ..onTap = () async {
+                                            const url =
+                                                r'https://mkvtoolnix.download/doc/mkvmerge.html';
+                                            if (await canLaunchUrl(
+                                              Uri.parse(url),
+                                            )) {
+                                              await launchUrl(Uri.parse(url));
+                                            }
+                                          },
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                TextSpan(text: ': ${l10n.extraOptionsHint}'),
+                              ],
+                            ),
+                            style: theme.typography.bodyStrong,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expander(
+                      header: Text(l10n.trackExtraOptions('Attachment')),
+                      trailing: Text(
+                        editProfile.attachmentExtraOptions,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      content: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TextBox(
+                            controller: attachmentExtraCtrl,
+                            onChanged: (value) {
+                              editProfile.update(attachmentExtraOptions: value);
+                            },
+                          ),
+                          const SizedBox(height: 10),
+                          Text.rich(
+                            TextSpan(
+                              text: l10n.extraOptions,
+                              children: [
+                                WidgetSpan(
+                                  child: Tooltip(
+                                    message: 'MKVMerge ${l10n.documentation}',
+                                    child: RichText(
+                                      text: TextSpan(
+                                        text: ' [?]',
+                                        style: theme.typography.bodyStrong
+                                            ?.copyWith(
+                                              color: theme.accentColor
+                                                  .defaultBrushFor(
+                                                    theme.brightness,
+                                                  ),
+                                            ),
+                                        recognizer: TapGestureRecognizer()
+                                          ..onTap = () async {
+                                            const url =
+                                                r'https://mkvtoolnix.download/doc/mkvmerge.html';
+                                            if (await canLaunchUrl(
+                                              Uri.parse(url),
+                                            )) {
+                                              await launchUrl(Uri.parse(url));
+                                            }
+                                          },
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                TextSpan(text: ': ${l10n.extraOptionsHint}'),
+                              ],
+                            ),
+                            style: theme.typography.bodyStrong,
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Select Audio Languages
+                    Expander(
+                      header: Text(l10n.selectAudioLanguageToInclude),
+                      trailing: Visibility(
+                        visible: profile.defaultAudioLanguage.isNotEmpty,
+                        child: Text(
+                          profile.defaultAudioLanguage.isNotEmpty
+                              ? AppData.languageCodes
+                                    .identifyByCode(
+                                      profile.defaultAudioLanguage,
+                                    )
+                                    .name
+                              : '',
+                        ),
+                      ),
+                      content: ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 500),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Text(' ${l10n.languages}: '),
+                                Flexible(
+                                  child: AutoSuggestBox<LanguageCode>(
+                                    key: const Key('Search Languages'),
+                                    trailingIcon: const Icon(
+                                      FluentIcons.search,
+                                    ),
+                                    sorter: Utilities.searchSorter,
+                                    onSelected: (selected) {
+                                      if (selected.value != null) {
+                                        profile.updateAudioLanguages(
+                                          selected.value!.iso6393,
+                                        );
+                                      }
+                                    },
+                                    items: List.from(
+                                      AppData.languageCodes.items.map((code) {
+                                        return AutoSuggestBoxItem(
+                                          value: code,
+                                          label: code.fullCleanName,
+                                        );
+                                      }),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Flexible(
+                              child: InfoLabel(
+                                label: ' ${l10n.selectedLanguages}: ',
                                 child: ReorderableListView.builder(
                                   shrinkWrap: true,
                                   buildDefaultDragHandles: false,
-                                  itemCount:
-                                      editProfile.defaultFlagOrder.length,
-                                  onReorderItem: editProfile.reorderFlagOrder,
+                                  itemCount: editProfile.audioLanguages.length,
+                                  onReorderItem:
+                                      editProfile.reorderAudioLanguages,
                                   proxyDecorator: _proxyDecorator,
                                   itemBuilder: (context, index) {
-                                    final flag = editProfile.defaultFlagOrder
-                                        .elementAt(index);
+                                    final code = AppData.languageCodes
+                                        .identifyByCode(
+                                          profile.audioLanguages.elementAt(
+                                            index,
+                                          ),
+                                        );
+
+                                    final isDefault =
+                                        code.iso6393 ==
+                                        editProfile.defaultAudioLanguage;
                                     return ReorderableDragStartListener(
-                                      key: ValueKey(flag),
+                                      key: ValueKey(code),
                                       index: index,
                                       child: FluentTheme(
                                         data: theme,
                                         child: ListTile(
                                           shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(4)),
+                                            borderRadius: BorderRadius.circular(
+                                              4,
+                                            ),
+                                          ),
                                           onPressed: () {},
-                                          trailing: IconButton(
-                                            icon:
-                                                const Icon(FluentIcons.remove),
-                                            onPressed: () => profile
-                                                .updateFlagOrder(flag, false),
+                                          leading: SizedBox(
+                                            height: 30,
+                                            child: Center(
+                                              child: Checkbox(
+                                                semanticLabel:
+                                                    l10n.setAsDefaultLanguage,
+                                                checked: isDefault,
+                                                onChanged: (val) => profile
+                                                    .updateDefaultAudioLanguage(
+                                                      code.iso6393,
+                                                    ),
+                                              ),
+                                            ),
+                                          ),
+                                          trailing: Tooltip(
+                                            message: l10n.remove,
+                                            child: IconButton(
+                                              icon: const Icon(
+                                                FluentIcons.remove,
+                                              ),
+                                              onPressed: () => editProfile
+                                                  .updateAudioLanguages(
+                                                    code.iso6393,
+                                                    false,
+                                                  ),
+                                            ),
                                           ),
                                           title: SizedBox(
                                             height: 28,
-                                            child: Align(
-                                              alignment: Alignment.centerLeft,
-                                              child: Text(flag),
+                                            child: Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                if (code.warn) ...[
+                                                  Tooltip(
+                                                    message:
+                                                        l10n.nonIso6392Hint,
+                                                    child: const Icon(
+                                                      FluentIcons.warning,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 6),
+                                                ],
+                                                Flexible(
+                                                  child: Text(code.fullName),
+                                                ),
+                                              ],
                                             ),
                                           ),
                                         ),
@@ -968,71 +806,320 @@ class ProfilePage extends StatelessWidget {
                                   },
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
-                      Expander(
-                        header: Text(l10n.replaceTexts),
-                        trailing: FilledButton(
-                          onPressed: () => _textModifierDialog(context,
-                              UserProfile.defaultModifiers.first, true),
-                          child: Text(l10n.add),
+                    ),
+                    // Select Subtitle Languages
+                    Expander(
+                      header: Text(l10n.selectSubtitleLanguageToInclude),
+                      trailing: Visibility(
+                        visible: profile.defaultSubtitleLanguage.isNotEmpty,
+                        child: Text(
+                          profile.defaultSubtitleLanguage.isNotEmpty
+                              ? AppData.languageCodes
+                                    .identifyByCode(
+                                      profile.defaultSubtitleLanguage,
+                                    )
+                                    .name
+                              : '',
                         ),
-                        content: Column(
+                      ),
+                      content: ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 500),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
-                          children: List<Card>.from(
-                            editProfile.modifiers.map(
-                              (e) => Card(
-                                padding: const EdgeInsets.only(
-                                    left: 8.0, right: 4.0),
-                                borderRadius: BorderRadius.circular(4),
-                                child: ListTile(
-                                  title: Text(
-                                    e.replaceablesPreview,
-                                    maxLines: 1,
-                                    softWrap: false,
-                                    overflow: TextOverflow.ellipsis,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Text(' ${l10n.languages}: '),
+                                Flexible(
+                                  child: AutoSuggestBox<LanguageCode>(
+                                    key: const Key('Search Languages'),
+                                    trailingIcon: const Icon(
+                                      FluentIcons.search,
+                                    ),
+                                    sorter: Utilities.searchSorter,
+                                    onSelected: (selected) {
+                                      if (selected.value != null) {
+                                        profile.updateSubtitleLanguages(
+                                          selected.value!.iso6393,
+                                        );
+                                      }
+                                    },
+                                    items: List.from(
+                                      AppData.languageCodes.items.map((code) {
+                                        return AutoSuggestBoxItem(
+                                          value: code,
+                                          label: code.fullCleanName,
+                                        );
+                                      }),
+                                    ),
                                   ),
-                                  subtitle: Text(
-                                    l10n.replacementPreview(
-                                        e.replacementPreview),
-                                    maxLines: 1,
-                                    softWrap: false,
-                                    overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                            Flexible(
+                              child: InfoLabel(
+                                label: ' ${l10n.selectedLanguages}: ',
+                                child: ReorderableListView.builder(
+                                  shrinkWrap: true,
+                                  buildDefaultDragHandles: false,
+                                  itemCount:
+                                      editProfile.subtitleLanguages.length,
+                                  onReorderItem:
+                                      editProfile.reorderSubtitleLanguages,
+                                  proxyDecorator: _proxyDecorator,
+                                  itemBuilder: (context, index) {
+                                    final code = AppData.languageCodes
+                                        .identifyByCode(
+                                          profile.subtitleLanguages.elementAt(
+                                            index,
+                                          ),
+                                        );
+
+                                    final isDefault =
+                                        code.iso6393 ==
+                                        editProfile.defaultSubtitleLanguage;
+                                    return ReorderableDragStartListener(
+                                      key: ValueKey(code),
+                                      index: index,
+                                      child: FluentTheme(
+                                        data: theme,
+                                        child: ListTile(
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              4,
+                                            ),
+                                          ),
+                                          onPressed: () {},
+                                          leading: SizedBox(
+                                            height: 30,
+                                            child: Center(
+                                              child: Checkbox(
+                                                semanticLabel:
+                                                    l10n.setAsDefaultLanguage,
+                                                checked: isDefault,
+                                                onChanged: (val) => profile
+                                                    .updateDefaultSubtitleLanguage(
+                                                      code.iso6393,
+                                                    ),
+                                              ),
+                                            ),
+                                          ),
+                                          trailing: Tooltip(
+                                            message: l10n.remove,
+                                            child: IconButton(
+                                              icon: const Icon(
+                                                FluentIcons.remove,
+                                              ),
+                                              onPressed: () => editProfile
+                                                  .updateSubtitleLanguages(
+                                                    code.iso6393,
+                                                    false,
+                                                  ),
+                                            ),
+                                          ),
+                                          title: SizedBox(
+                                            height: 28,
+                                            child: Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                if (code.warn) ...[
+                                                  Tooltip(
+                                                    message:
+                                                        l10n.nonIso6392Hint,
+                                                    child: const Icon(
+                                                      FluentIcons.warning,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 6),
+                                                ],
+                                                Flexible(
+                                                  child: Text(code.fullName),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Expander(
+                      header: Text(l10n.selectTrackFlagsAndReorder),
+                      content: ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 500),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Text(' ${l10n.flags}: '),
+                                Flexible(
+                                  child: AutoSuggestBox<String>(
+                                    key: const Key('Search Flags'),
+                                    trailingIcon: const Icon(
+                                      FluentIcons.search,
+                                    ),
+                                    onSelected: (selected) {
+                                      if (selected.value != null) {
+                                        profile.updateFlagOrder(
+                                          selected.value!,
+                                        );
+                                      }
+                                    },
+                                    items: List.from(
+                                      TrackProperties.flagNames.map((flag) {
+                                        return AutoSuggestBoxItem(
+                                          value: flag,
+                                          label: flag,
+                                        );
+                                      }),
+                                    ),
                                   ),
-                                  trailing: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      IconButton(
+                                ),
+                              ],
+                            ),
+                            Text(' ${l10n.selectedFlags}: '),
+                            Flexible(
+                              child: ReorderableListView.builder(
+                                shrinkWrap: true,
+                                buildDefaultDragHandles: false,
+                                itemCount: editProfile.defaultFlagOrder.length,
+                                onReorderItem: editProfile.reorderFlagOrder,
+                                proxyDecorator: _proxyDecorator,
+                                itemBuilder: (context, index) {
+                                  final flag = editProfile.defaultFlagOrder
+                                      .elementAt(index);
+                                  return ReorderableDragStartListener(
+                                    key: ValueKey(flag),
+                                    index: index,
+                                    child: FluentTheme(
+                                      data: theme,
+                                      child: ListTile(
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            4,
+                                          ),
+                                        ),
+                                        onPressed: () {},
+                                        trailing: Tooltip(
+                                          message: l10n.remove,
+                                          child: IconButton(
+                                            icon: const Icon(
+                                              FluentIcons.remove,
+                                            ),
+                                            onPressed: () => profile
+                                                .updateFlagOrder(flag, false),
+                                          ),
+                                        ),
+                                        title: SizedBox(
+                                          height: 28,
+                                          child: Align(
+                                            alignment: Alignment.centerLeft,
+                                            child: Text(flag),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Expander(
+                      header: Text(l10n.replaceTexts),
+                      trailing: FilledButton(
+                        onPressed: () => _textModifierDialog(
+                          context,
+                          UserProfile.defaultModifiers.first,
+                          true,
+                        ),
+                        child: Text(l10n.add),
+                      ),
+                      content: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: List<Card>.from(
+                          editProfile.modifiers.map(
+                            (e) => Card(
+                              padding: const EdgeInsets.only(
+                                left: 8.0,
+                                right: 4.0,
+                              ),
+                              borderRadius: BorderRadius.circular(4),
+                              child: ListTile(
+                                title: Text(
+                                  e.replaceablesPreview,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                subtitle: Text(
+                                  l10n.replacementPreview(e.replacementPreview),
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Tooltip(
+                                      message: l10n.edit,
+                                      child: IconButton(
                                         icon: const Icon(FluentIcons.edit),
                                         onPressed: () => _textModifierDialog(
-                                            context, e, false),
+                                          context,
+                                          e,
+                                          false,
+                                        ),
                                       ),
-                                      IconButton(
+                                    ),
+                                    Tooltip(
+                                      message: l10n.remove,
+                                      child: IconButton(
                                         icon: const Icon(FluentIcons.delete),
                                         onPressed: () =>
                                             editProfile.deleteModifier(e.id),
                                       ),
-                                    ],
-                                  ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 10),
-                      Checkbox(
-                        content: Text(l10n.useFolderNameAsSource),
-                        checked: editProfile.useFolderName,
-                        onChanged: (value) =>
-                            editProfile.update(useFolderName: value),
-                      ),
-                    ],
-                  ),
-                );
-              },
+                    ),
+                    const SizedBox(height: 10),
+                    Checkbox(
+                      content: Text(l10n.useFolderNameAsSource),
+                      checked: editProfile.useFolderName,
+                      onChanged: (value) =>
+                          editProfile.update(useFolderName: value),
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
         ),
       ),
@@ -1114,7 +1201,10 @@ class ProfilePage extends StatelessWidget {
   }
 
   void _textModifierDialog(
-      BuildContext context, TextModifier modifier, bool isNew) async {
+    BuildContext context,
+    TextModifier modifier,
+    bool isNew,
+  ) async {
     await showDialog<TextModifier>(
       context: context,
       builder: (context) => TextModifierDialog(

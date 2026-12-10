@@ -44,11 +44,14 @@ class ShowMerger {
         _processTasks(tasks),
       );
     } else {
+      final l10n = AppLocalizations.of(
+        AppData.mainNavigatorKey.currentContext!,
+      );
       await showDialog<void>(
         context: AppData.mainNavigatorKey.currentContext!,
-        builder: (context) => const ToolNotExistDialog(
+        builder: (context) => ToolNotExistDialog(
           toolName: 'mkvmerge',
-          info: 'This app relies on mkvmerge to merge files or modify. Please configure the missing tool in Settings > Misc > mkvmerge then browse for the correct .exe file.',
+          info: l10n.mkvmergeToolInstruction,
         ),
       );
     }

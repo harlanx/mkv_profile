@@ -246,6 +246,7 @@ class ShowNotifier extends InputBasic with ChangeNotifier {
 
 class ShowListNotifier extends ChangeNotifier {
   final Map<int, ShowNotifier> _items = {};
+  int _nextId = 0;
   Map<int, ShowNotifier> get items => _items;
 
   Future<void> add(List<String?> paths) async {
@@ -253,32 +254,43 @@ class ShowListNotifier extends ChangeNotifier {
     // in the MetadataScanner by consistency I think it's more effecient
     // to check before it scans for files since it won't be processed by
     // MetadataScanner anyways if the MediaInfo tool isn't working.
+    final l10n = AppLocalizations.of(AppData.mainNavigatorKey.currentContext!);
     if (await AppData.checkMediaInfo()) {
       final List<ScanError> failedPaths = [];
       for (var path in paths) {
         if (path != null) {
           if (await FileSystemEntity.isDirectory(path)) {
             try {
-              if (!items.values.any((e) => e.show.directory.path == path)) {
+              final pathKey = normalizePathKey(path);
+              if (!items.values.any(
+                (e) => normalizePathKey(e.show.directory.path) == pathKey,
+              )) {
                 final result = await PathScanner.scan(path);
                 if (result.failedGroups.isNotEmpty) {
                   failedPaths.add(
                     ScanError(
-                      'No subtitles found for: ${result.failedGroups.join(', ')}',
+                      l10n.noSubtitlesForSeasons(
+                        result.failedGroups.join(', '),
+                      ),
                       path,
                     ),
                   );
                 }
-                _items.addAll({
-                  path.hashCode: ShowNotifier(
-                    result.show,
-                    AppData.profiles.items.entries.first.value,
-                  ),
-                });
+                _items[_nextId++] = ShowNotifier(
+                  result.show,
+                  AppData.profiles.items.entries.first.value,
+                );
                 notifyListeners();
               }
             } catch (e) {
-              failedPaths.add(ScanError(e.toString(), path));
+              final reason = e is ScanFailure
+                  ? switch (e.kind) {
+                      ScanFailureKind.directoryLimit => l10n.scanDirectoryLimit,
+                      ScanFailureKind.noVideos => l10n.scanNoVideosFound,
+                      ScanFailureKind.noCorrelation => l10n.scanNoCorrelation,
+                    }
+                  : e.toString();
+              failedPaths.add(ScanError(reason, path));
             }
           }
         }
@@ -292,9 +304,9 @@ class ShowListNotifier extends ChangeNotifier {
     } else {
       await showDialog<void>(
         context: AppData.mainNavigatorKey.currentContext!,
-        builder: (context) => const ToolNotExistDialog(
+        builder: (context) => ToolNotExistDialog(
           toolName: 'MediaInfo',
-          info: 'This app relies on MediaInfo.dll (64 bit) to fetch metadata/info of a file. Please configure in Settings > Misc > MediaInfo then browse for the correct .dll file.',
+          info: l10n.mediaInfoToolInstruction,
         ),
       );
     }

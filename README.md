@@ -128,6 +128,7 @@ Automatically manage and mux series or movie files to the common conventions use
     - User can specify text or regex pattern that will be replaced by another specified text or an empty text.
     - Recommended to put longer text and Regex that matches long text at the start of the list and shortest text at the end of the list
 - Specify Extra options (mkvmerge commands) for tracks
+    - Put values containing spaces in single or double quotes, e.g. `--track-name 0:"English commentary"`
 
 ## Title Scanning
 **Note:** Characters can be conditional if the variable used has no data\

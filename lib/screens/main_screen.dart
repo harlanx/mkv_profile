@@ -28,7 +28,7 @@ class MainScreen extends ConsumerWidget {
             key: const Key('/home'),
             icon: const Icon(FluentIcons.home),
             title: Text(l10n.home),
-            body: HomeScreen(),
+            body: const HomeScreen(),
           ),
           PaneItem(
             key: const Key('/tasks'),

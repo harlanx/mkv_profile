@@ -149,7 +149,7 @@ class FileGrouper {
     }
 
     if (seasons.isEmpty) {
-      throw 'No correlation between files has been detected.';
+      throw const ScanFailure(ScanFailureKind.noCorrelation);
     }
 
     return GroupingResult(

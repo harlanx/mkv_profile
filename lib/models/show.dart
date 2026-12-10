@@ -228,7 +228,9 @@ class Video extends TrackProperties {
       for (var flag in flags.values) ...flag.command(videoInfo.id),
       // Extra Options
       if ((extraOptions ?? '').isNotEmpty)
-        ...extraOptions!.replaceAll('%id%', videoInfo.id.toString()).split(' '),
+        ...parseCommandLineArguments(
+          extraOptions!.replaceAll('%id%', videoInfo.id.toString()),
+        ),
       // Remove non-included Embedded Audios
       if (embeddedAudios.any((ea) => !ea.include)) ...[
         '--audio-tracks',
@@ -289,7 +291,9 @@ class EmbeddedTrack extends TrackProperties {
         '$id:${language.iso6392 ?? language.iso6393}',
         for (var flag in flags.values) ...[...flag.command(id)],
         if ((extraOptions ?? '').isNotEmpty)
-          ...extraOptions!.replaceAll('%id%', id.toString()).split(' '),
+          ...parseCommandLineArguments(
+            extraOptions!.replaceAll('%id%', id.toString()),
+          ),
       ],
     ];
   }
@@ -554,7 +558,7 @@ class AddedTrack extends TrackProperties {
           ],
         ],
         if ((extraOptions ?? '').isNotEmpty)
-          ...extraOptions!.replaceAll('%id%', '0').split(' '),
+          ...parseCommandLineArguments(extraOptions!.replaceAll('%id%', '0')),
         file.path,
       ],
     ];

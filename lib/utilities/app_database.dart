@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -43,16 +44,17 @@ class AppDatabase {
       path.join(supportDirectory.path, 'shared_preferences.json'),
     );
     final rows = await _database.query('preferences');
-    _values
-      ..clear()
-      ..addEntries(
-        rows.map(
-          (row) => MapEntry(
-            row['key']! as String,
-            _decode(row['type']! as String, row['value']! as String),
-          ),
-        ),
-      );
+    _values.clear();
+    for (final row in rows) {
+      try {
+        _values[row['key']! as String] = _decode(
+          row['type']! as String,
+          row['value']! as String,
+        );
+      } on Object catch (error) {
+        debugPrint('Skipping invalid saved preference: $error');
+      }
+    }
   }
 
   static Future<void> _importSharedPreferencesOnce(
@@ -69,15 +71,32 @@ class AppDatabase {
     if (migration.isNotEmpty) return;
 
     final legacyFile = File(legacyFilePath);
-    final Map<String, dynamic> legacyValues = legacyFile.existsSync()
-        ? (jsonDecode(await legacyFile.readAsString()) as Map<String, dynamic>)
-        : {};
+    Map<String, dynamic> legacyValues = {};
+    if (legacyFile.existsSync()) {
+      try {
+        final decoded = jsonDecode(await legacyFile.readAsString());
+        if (decoded is Map) {
+          legacyValues = Map<String, dynamic>.from(decoded);
+        } else {
+          debugPrint('Ignoring invalid legacy preferences file.');
+        }
+      } on Object catch (error) {
+        debugPrint('Ignoring unreadable legacy preferences: $error');
+      }
+    }
     await _database.transaction((txn) async {
       for (final entry in legacyValues.entries) {
         // Windows SharedPreferences stores keys with this platform prefix.
         if (!entry.key.startsWith('flutter.')) continue;
         final value = entry.value;
-        final (type, encodedValue) = _encode(value);
+        late final String type;
+        late final String encodedValue;
+        try {
+          (type, encodedValue) = _encode(value);
+        } on ArgumentError catch (error) {
+          debugPrint('Skipping unsupported legacy preference: $error');
+          continue;
+        }
         await txn.insert('preferences', {
           'key': entry.key.substring('flutter.'.length),
           'value': encodedValue,

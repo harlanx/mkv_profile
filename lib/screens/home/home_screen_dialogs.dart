@@ -9,13 +9,28 @@ import '../../data/app_data.dart';
 import '../../models/models.dart';
 import '../../utilities/utilities.dart';
 
-class FolderTitleDialog extends StatelessWidget {
-  FolderTitleDialog({super.key, required this.show, this.season});
+class FolderTitleDialog extends StatefulWidget {
+  const FolderTitleDialog({super.key, required this.show, this.season});
   final Show show;
   final Season? season;
+
+  @override
+  State<FolderTitleDialog> createState() => _FolderTitleDialogState();
+}
+
+class _FolderTitleDialogState extends State<FolderTitleDialog> {
   final _formKey = GlobalKey<FormState>();
   late final _titleCtrl = TextEditingController(
-      text: season == null ? show.title : season!.folderTitle);
+    text: widget.season == null
+        ? widget.show.title
+        : widget.season!.folderTitle,
+  );
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,24 +49,24 @@ class FolderTitleDialog extends StatelessWidget {
               text: '${l10n.source}:\n',
               children: [
                 TextSpan(
-                  text: season != null
-                      ? show.title
-                      : show.directory.name.noBreakHyphen,
+                  text: widget.season != null
+                      ? widget.show.title
+                      : widget.show.directory.name.noBreakHyphen,
                   style: theme.typography.bodyStrong?.copyWith(
-                    color: season != null
+                    color: widget.season != null
                         ? null
                         : theme.accentColor.defaultBrushFor(theme.brightness),
                   ),
-                  recognizer: season != null
+                  recognizer: widget.season != null
                       ? null
                       : (TapGestureRecognizer()
-                        ..onTap = () async {
-                          await show.directory.revealInExplorer();
-                        }),
+                          ..onTap = () async {
+                            await widget.show.directory.revealInExplorer();
+                          }),
                   children: [
-                    if (season != null) ...[
+                    if (widget.season != null) ...[
                       const TextSpan(text: '\\'),
-                      TextSpan(text: season!.folderTitle),
+                      TextSpan(text: widget.season!.folderTitle),
                     ],
                   ],
                 ),
@@ -59,10 +74,7 @@ class FolderTitleDialog extends StatelessWidget {
             ),
             style: theme.typography.bodyStrong,
           ),
-          Text(
-            '${l10n.folderTitle}:',
-            style: theme.typography.bodyStrong,
-          ),
+          Text('${l10n.folderTitle}:', style: theme.typography.bodyStrong),
           Form(
             key: _formKey,
             child: TextFormBox(
@@ -96,10 +108,10 @@ class FolderTitleDialog extends StatelessWidget {
           child: Text(l10n.save),
           onPressed: () {
             if (_formKey.currentState!.validate()) {
-              if (season == null) {
-                show.title = _titleCtrl.text;
+              if (widget.season == null) {
+                widget.show.title = _titleCtrl.text;
               } else {
-                season!.folderTitle = _titleCtrl.text;
+                widget.season!.folderTitle = _titleCtrl.text;
               }
               Navigator.pop(context, true);
             }
@@ -111,11 +123,7 @@ class FolderTitleDialog extends StatelessWidget {
 }
 
 class VideoTitleDialog extends StatefulWidget {
-  const VideoTitleDialog({
-    super.key,
-    required this.v,
-    required this.show,
-  });
+  const VideoTitleDialog({super.key, required this.v, required this.show});
   final Video v;
   final Show show;
 
@@ -134,13 +142,14 @@ class _VideoTitleDialogState extends State<VideoTitleDialog> {
   final languageNode = FocusNode();
   late final include = ValueNotifier(widget.v.include);
   late final Map<Flag, ValueNotifier<bool>> flagNotifiers = {
-    for (var flag in widget.v.flags.values) flag: ValueNotifier(flag.value)
+    for (var flag in widget.v.flags.values) flag: ValueNotifier(flag.value),
   };
   late final removeChapters = ValueNotifier(widget.v.removeChapters);
   late final removeAttachments = ValueNotifier(widget.v.removeAttachments);
   late final extraCtrl = TextEditingController(text: widget.v.extraOptions);
-  late final sameAsOutput =
-      ValueNotifier(fileTitleCtrl.text == trackTitleCtrl.text);
+  late final sameAsOutput = ValueNotifier(
+    fileTitleCtrl.text == trackTitleCtrl.text,
+  );
 
   @override
   void initState() {
@@ -150,6 +159,23 @@ class _VideoTitleDialogState extends State<VideoTitleDialog> {
         languageCtrl.text = initialLanguage;
       }
     });
+  }
+
+  @override
+  void dispose() {
+    fileTitleCtrl.dispose();
+    trackTitleCtrl.dispose();
+    languageCtrl.dispose();
+    languageNode.dispose();
+    include.dispose();
+    for (final notifier in flagNotifiers.values) {
+      notifier.dispose();
+    }
+    removeChapters.dispose();
+    removeAttachments.dispose();
+    extraCtrl.dispose();
+    sameAsOutput.dispose();
+    super.dispose();
   }
 
   @override
@@ -168,20 +194,23 @@ class _VideoTitleDialogState extends State<VideoTitleDialog> {
             child: IconButton(
               icon: const Icon(FluentIcons.text_document_settings),
               onPressed: () async {
-                await Clipboard.setData(ClipboardData(
-                        text: widget.v.command(widget.show).join(' ')))
-                    .then((_) {
+                await Clipboard.setData(
+                  ClipboardData(text: widget.v.command(widget.show).join(' ')),
+                ).then((_) {
                   if (context.mounted) {
-                    displayInfoBar(context, builder: (context, close) {
-                      return InfoBar(
-                        title: Text(l10n.copiedHint),
-                        action: IconButton(
-                          icon: const Icon(FluentIcons.clear),
-                          onPressed: close,
-                        ),
-                        severity: InfoBarSeverity.info,
-                      );
-                    });
+                    displayInfoBar(
+                      context,
+                      builder: (context, close) {
+                        return InfoBar(
+                          title: Text(l10n.copiedHint),
+                          action: IconButton(
+                            icon: const Icon(FluentIcons.clear),
+                            onPressed: close,
+                          ),
+                          severity: InfoBarSeverity.info,
+                        );
+                      },
+                    );
                   }
                 });
               },
@@ -199,12 +228,9 @@ class _VideoTitleDialogState extends State<VideoTitleDialog> {
               children: [
                 TextSpan(
                   text: widget.v.mainFile.name.noBreakHyphen,
-                  style:
-                      theme.typography.bodyStrong?.copyWith(
-                        color: theme.accentColor.defaultBrushFor(
-                          theme.brightness,
-                        ),
-                      ),
+                  style: theme.typography.bodyStrong?.copyWith(
+                    color: theme.accentColor.defaultBrushFor(theme.brightness),
+                  ),
                   recognizer: TapGestureRecognizer()
                     ..onTap = () async {
                       await widget.v.mainFile.revealInExplorer();
@@ -249,33 +275,34 @@ class _VideoTitleDialogState extends State<VideoTitleDialog> {
             label: '${l10n.trackTitle}:',
             labelStyle: theme.typography.bodyStrong,
             child: ValueListenableBuilder<bool>(
-                valueListenable: sameAsOutput,
-                builder: (context, value, child) {
-                  return Row(
-                    children: [
-                      Tooltip(
-                        message: l10n.sameAsOutput,
-                        child: Checkbox(
-                          checked: value,
-                          onChanged: (val) {
-                            final result = val ?? false;
-                            if (result) {
-                              trackTitleCtrl.text = fileTitleCtrl.text;
-                            }
-                            sameAsOutput.value = result;
-                          },
-                        ),
+              valueListenable: sameAsOutput,
+              builder: (context, value, child) {
+                return Row(
+                  children: [
+                    Tooltip(
+                      message: l10n.sameAsOutput,
+                      child: Checkbox(
+                        checked: value,
+                        onChanged: (val) {
+                          final result = val ?? false;
+                          if (result) {
+                            trackTitleCtrl.text = fileTitleCtrl.text;
+                          }
+                          sameAsOutput.value = result;
+                        },
                       ),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: TextBox(
-                          enabled: !value,
-                          controller: trackTitleCtrl,
-                        ),
+                    ),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: TextBox(
+                        enabled: !value,
+                        controller: trackTitleCtrl,
                       ),
-                    ],
-                  );
-                }),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
           InfoLabel(
             label: '${l10n.language}:',
@@ -369,12 +396,11 @@ class _VideoTitleDialogState extends State<VideoTitleDialog> {
                     valueListenable: flagEntry.value,
                     builder: (context, value, child) {
                       return Tooltip(
-                        message:
-                            l10n.flag_descriptions(flagEntry.key.definedKey),
+                        message: l10n.flag_descriptions(
+                          flagEntry.key.definedKey,
+                        ),
                         child: mt.ChoiceChip(
-                          avatar: Icon(
-                            flagEntry.key.iconData,
-                          ),
+                          avatar: Icon(flagEntry.key.iconData),
                           label: Text(flagEntry.key.name),
                           selected: value,
                           selectedColor: theme.accentColor,
@@ -471,11 +497,7 @@ class TrackDialog extends StatefulWidget {
   final String trackType;
   final TrackProperties track;
 
-  const TrackDialog({
-    super.key,
-    required this.trackType,
-    required this.track,
-  });
+  const TrackDialog({super.key, required this.trackType, required this.track});
 
   @override
   State<TrackDialog> createState() => _TrackDialogState();
@@ -491,7 +513,7 @@ class _TrackDialogState extends State<TrackDialog> {
   final languageNode = FocusNode();
   late final include = ValueNotifier(widget.track.include);
   late final Map<Flag, ValueNotifier<bool>> flagNotifiers = {
-    for (var flag in widget.track.flags.values) flag: ValueNotifier(flag.value)
+    for (var flag in widget.track.flags.values) flag: ValueNotifier(flag.value),
   };
   late final extraCtrl = TextEditingController(text: widget.track.extraOptions);
 
@@ -503,6 +525,19 @@ class _TrackDialogState extends State<TrackDialog> {
         languageCtrl.text = initialLanguage;
       }
     });
+  }
+
+  @override
+  void dispose() {
+    titleCtrl.dispose();
+    languageCtrl.dispose();
+    languageNode.dispose();
+    include.dispose();
+    for (final notifier in flagNotifiers.values) {
+      notifier.dispose();
+    }
+    extraCtrl.dispose();
+    super.dispose();
   }
 
   @override
@@ -526,7 +561,7 @@ class _TrackDialogState extends State<TrackDialog> {
                   text: embedded
                       ? [
                           (widget.track as EmbeddedTrack).uid,
-                          (widget.track as EmbeddedTrack).sourceTitle ?? ''
+                          (widget.track as EmbeddedTrack).sourceTitle ?? '',
                         ].join('\n')
                       : (widget.track as AddedTrack).file.name.noBreakHyphen,
                   style: theme.typography.bodyStrong?.copyWith(
@@ -537,11 +572,10 @@ class _TrackDialogState extends State<TrackDialog> {
                   recognizer: embedded
                       ? null
                       : (TapGestureRecognizer()
-                        ..onTap = () async {
-                          await (widget.track as AddedTrack)
-                              .file
-                              .revealInExplorer();
-                        }),
+                          ..onTap = () async {
+                            await (widget.track as AddedTrack).file
+                                .revealInExplorer();
+                          }),
                 ),
               ],
             ),
@@ -629,7 +663,8 @@ class _TrackDialogState extends State<TrackDialog> {
                       message: l10n.include_description,
                       child: mt.ChoiceChip(
                         avatar: Icon(
-                            embedded ? FluentIcons.link : FluentIcons.add_link),
+                          embedded ? FluentIcons.link : FluentIcons.add_link,
+                        ),
                         label: Text(l10n.include),
                         selected: value,
                         selectedColor: theme.accentColor,
@@ -645,12 +680,11 @@ class _TrackDialogState extends State<TrackDialog> {
                     valueListenable: flagEntry.value,
                     builder: (context, value, child) {
                       return Tooltip(
-                        message:
-                            l10n.flag_descriptions(flagEntry.key.definedKey),
+                        message: l10n.flag_descriptions(
+                          flagEntry.key.definedKey,
+                        ),
                         child: mt.ChoiceChip(
-                          avatar: Icon(
-                            flagEntry.key.iconData,
-                          ),
+                          avatar: Icon(flagEntry.key.iconData),
                           label: Text(flagEntry.key.name),
                           selected: value,
                           selectedColor: theme.accentColor,
@@ -690,29 +724,41 @@ class _TrackDialogState extends State<TrackDialog> {
   }
 }
 
-class ExtraDialog extends StatelessWidget {
-  ExtraDialog({
-    super.key,
-    required this.trackType,
-    required this.track,
-  });
+class ExtraDialog extends StatefulWidget {
+  const ExtraDialog({super.key, required this.trackType, required this.track});
   final String trackType;
   final TrackProperties track;
-  late final bool embedded = track is EmbeddedTrack;
-  late final include = ValueNotifier(track.include);
-  late final extraCtrl = TextEditingController(text: track.extraOptions);
+
+  @override
+  State<ExtraDialog> createState() => _ExtraDialogState();
+}
+
+class _ExtraDialogState extends State<ExtraDialog> {
+  late final bool embedded = widget.track is EmbeddedTrack;
+  late final include = ValueNotifier(widget.track.include);
+  late final extraCtrl = TextEditingController(text: widget.track.extraOptions);
   late final _mainCtrl = ScrollController(),
       _vertical = ScrollController(),
       _horizontal = ScrollController();
 
+  @override
+  void dispose() {
+    include.dispose();
+    extraCtrl.dispose();
+    _mainCtrl.dispose();
+    _vertical.dispose();
+    _horizontal.dispose();
+    super.dispose();
+  }
+
   List<Widget> children(BuildContext context) {
     final theme = FluentTheme.of(context);
     final l10n = AppLocalizations.of(context);
-    final isChapter = trackType == l10n.chapter;
+    final isChapter = widget.trackType == l10n.chapter;
 
     if (isChapter) {
       if (embedded) {
-        final info = ((track as EmbeddedTrack).info as MenuInfo);
+        final info = ((widget.track as EmbeddedTrack).info as MenuInfo);
         return [
           Table(
             columnWidths: const {
@@ -724,37 +770,39 @@ class ExtraDialog extends StatelessWidget {
               TableRow(
                 children: [
                   TableCell(
-                      child: Text(
-                    l10n.timeStamp,
-                    style: theme.typography.bodyStrong,
-                  )),
+                    child: Text(
+                      l10n.timeStamp,
+                      style: theme.typography.bodyStrong,
+                    ),
+                  ),
                   const TableCell(child: SizedBox.shrink()),
                   TableCell(
-                      child: Text(
-                    l10n.name,
-                    style: theme.typography.bodyStrong,
-                  )),
+                    child: Text(l10n.name, style: theme.typography.bodyStrong),
+                  ),
                 ],
               ),
               for (var chapter in info.chapters) ...[
                 TableRow(
                   children: [
                     TableCell(
-                        child: Text(chapter.startsStamp.format(
-                      includeDay: false,
-                      daySymbol: '',
-                      hourSymbol: '',
-                      minuteSymbol: '',
-                      secondSymbol: '',
-                      millisecondSymbol: '',
-                      delimiter: ':',
-                      dayPad: 2,
-                      hourPad: 2,
-                      minutePad: 2,
-                      secondPad: 2,
-                      millisecondPad: 3,
-                      ignoreZero: false,
-                    ))),
+                      child: Text(
+                        chapter.startsStamp.format(
+                          includeDay: false,
+                          daySymbol: '',
+                          hourSymbol: '',
+                          minuteSymbol: '',
+                          secondSymbol: '',
+                          millisecondSymbol: '',
+                          delimiter: ':',
+                          dayPad: 2,
+                          hourPad: 2,
+                          minutePad: 2,
+                          secondPad: 2,
+                          millisecondPad: 3,
+                          ignoreZero: false,
+                        ),
+                      ),
+                    ),
                     const TableCell(child: SizedBox(height: 0)),
                     TableCell(child: Text(chapter.title)),
                   ],
@@ -764,25 +812,23 @@ class ExtraDialog extends StatelessWidget {
           ),
         ];
       }
-      final fileInfo = (track as AddedTrack).file.readAsStringSync();
+      final fileInfo = (widget.track as AddedTrack).file.readAsStringSync();
       return [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4),
-          child: Text(
-            fileInfo,
-          ),
+          child: Text(fileInfo),
         ),
       ];
     }
     if (embedded) {
-      final info = ((track as EmbeddedTrack).info as AttachmentInfo);
+      final info = ((widget.track as EmbeddedTrack).info as AttachmentInfo);
       return [
         Text('${l10n.name}: ${info.name}'),
         Text('${l10n.type}: ${info.type}'),
         Text('${l10n.size}: ${info.size.formatByteSize()}'),
       ];
     }
-    final fileInfo = (track as AddedTrack).file;
+    final fileInfo = (widget.track as AddedTrack).file;
     return [
       Text('${l10n.name}: ${fileInfo.name}'),
       Text('${l10n.type}: ${fileInfo.extension}'),
@@ -794,11 +840,11 @@ class ExtraDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = FluentTheme.of(context);
     final l10n = AppLocalizations.of(context);
-    final isChapter = trackType == l10n.chapter;
+    final isChapter = widget.trackType == l10n.chapter;
 
     return ContentDialog(
       constraints: const BoxConstraints(maxWidth: 600),
-      title: Text(trackType),
+      title: Text(widget.trackType),
       content: Scrollbar(
         controller: _mainCtrl,
         child: ListView(
@@ -812,8 +858,8 @@ class ExtraDialog extends StatelessWidget {
                 children: [
                   TextSpan(
                     text: embedded
-                        ? (track as EmbeddedTrack).uid
-                        : (track as AddedTrack).file.name.noBreakHyphen,
+                        ? (widget.track as EmbeddedTrack).uid
+                        : (widget.track as AddedTrack).file.name.noBreakHyphen,
                     style: theme.typography.bodyStrong?.copyWith(
                       color: embedded
                           ? null
@@ -822,9 +868,10 @@ class ExtraDialog extends StatelessWidget {
                     recognizer: embedded
                         ? null
                         : (TapGestureRecognizer()
-                          ..onTap = () async {
-                            await (track as AddedTrack).file.revealInExplorer();
-                          }),
+                            ..onTap = () async {
+                              await (widget.track as AddedTrack).file
+                                  .revealInExplorer();
+                            }),
                   ),
                 ],
               ),
@@ -911,9 +958,11 @@ class ExtraDialog extends StatelessWidget {
                         return Tooltip(
                           message: l10n.include_description,
                           child: mt.ChoiceChip(
-                            avatar: Icon(embedded
-                                ? FluentIcons.link
-                                : FluentIcons.add_link),
+                            avatar: Icon(
+                              embedded
+                                  ? FluentIcons.link
+                                  : FluentIcons.add_link,
+                            ),
                             label: Text(l10n.include),
                             selected: value,
                             selectedColor: theme.accentColor,
@@ -945,9 +994,7 @@ class ExtraDialog extends StatelessWidget {
           FilledButton(
             child: Text(l10n.save),
             onPressed: () {
-              track.update(
-                include: include.value,
-              );
+              widget.track.update(include: include.value);
               Navigator.pop(context, true);
             },
           ),

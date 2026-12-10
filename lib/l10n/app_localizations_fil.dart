@@ -505,4 +505,35 @@ class AppLocalizationsFil extends AppLocalizations {
   @override
   String get patternsUpdated =>
       'Updated na sa pinakabagong season at episode patterns!';
+
+  @override
+  String get close => 'Isara';
+
+  @override
+  String get setAsDefaultLanguage => 'Itakda bilang default na wika';
+
+  @override
+  String get mediaInfoToolInstruction =>
+      'Ginagamit ng MKV Profile ang MediaInfo para basahin ang metadata ng mga file. I-configure ang MediaInfo sa Settings > Miscellaneous at piliin ang tamang 64-bit na MediaInfo.dll file.';
+
+  @override
+  String get mkvmergeToolInstruction =>
+      'Ginagamit ng MKV Profile ang mkvmerge para gumawa at magbago ng mga media file. I-configure ang mkvmerge sa Settings > Miscellaneous at piliin ang mkvmerge.exe file.';
+
+  @override
+  String get scanNoVideosFound =>
+      'Walang suportadong video file sa folder na ito.';
+
+  @override
+  String get scanDirectoryLimit =>
+      'Naabot na ang limitasyon ng directory scan. Taasan ito sa Settings > Preferences para ma-scan ang folder na ito.';
+
+  @override
+  String get scanNoCorrelation =>
+      'Hindi mapangkat ang mga file bilang pelikula o serye.';
+
+  @override
+  String noSubtitlesForSeasons(String seasons) {
+    return 'Walang nahanap na subtitle para sa: $seasons';
+  }
 }

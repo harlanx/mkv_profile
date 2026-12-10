@@ -1,4 +1,5 @@
 import '../data/app_data.dart';
+import '../models/scan_error.dart';
 import '../services/app_services.dart';
 import '../utilities/utilities.dart';
 
@@ -32,7 +33,7 @@ class PathScanner {
         files.add(entity);
       } else if (entity is Directory) {
         if (dirs.length > AppData.appSettings.recursiveLimit) {
-          throw ('Recursive scan directory limit. Increase the maximum in app settings.');
+          throw const ScanFailure(ScanFailureKind.directoryLimit);
         } else {
           dirs.add(entity);
         }
@@ -43,7 +44,7 @@ class PathScanner {
 
   static void _isForGrouping(PathData data) {
     if (data.videos.isEmpty) {
-      throw ('No videos were found. Please check the folder.');
+      throw const ScanFailure(ScanFailureKind.noVideos);
     }
   }
 }

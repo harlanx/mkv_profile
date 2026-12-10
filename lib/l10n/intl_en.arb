@@ -270,5 +270,20 @@
   "newModifiersAvailable": "New text modifiers available!",
   "modifiersUpdated": "Default profiles' text modifiers are updated to latest!",
   "newPatternsAvailable": "New season and episode patterns are available!",
-  "patternsUpdated": "Season and episode patterns are updated to latest!"
+  "patternsUpdated": "Season and episode patterns are updated to latest!",
+  "close": "Close",
+  "setAsDefaultLanguage": "Set as default language",
+  "mediaInfoToolInstruction": "MKV Profile uses MediaInfo to read file metadata. Configure MediaInfo in Settings > Miscellaneous and select the correct 64-bit MediaInfo.dll file.",
+  "mkvmergeToolInstruction": "MKV Profile uses mkvmerge to create and modify media files. Configure mkvmerge in Settings > Miscellaneous and select the mkvmerge.exe file.",
+  "scanNoVideosFound": "No supported video files were found in this folder.",
+  "scanDirectoryLimit": "The directory scan limit was reached. Increase it in Settings > Preferences to scan this folder.",
+  "scanNoCorrelation": "The files could not be grouped into a movie or series.",
+  "noSubtitlesForSeasons": "No subtitles were found for: {seasons}",
+  "@noSubtitlesForSeasons": {
+    "placeholders": {
+      "seasons": {
+        "type": "String"
+      }
+    }
+  }
 }

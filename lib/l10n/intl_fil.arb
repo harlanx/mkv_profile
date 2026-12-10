@@ -270,5 +270,20 @@
   "newModifiersAvailable": "May bagong text modifiers na available!",
   "modifiersUpdated": "Ang mga text modifiers ng default profiles ay updated na!",
   "newPatternsAvailable": "May bagong season at episode patterns na available!",
-  "patternsUpdated": "Updated na sa pinakabagong season at episode patterns!"
+  "patternsUpdated": "Updated na sa pinakabagong season at episode patterns!",
+  "close": "Isara",
+  "setAsDefaultLanguage": "Itakda bilang default na wika",
+  "mediaInfoToolInstruction": "Ginagamit ng MKV Profile ang MediaInfo para basahin ang metadata ng mga file. I-configure ang MediaInfo sa Settings > Miscellaneous at piliin ang tamang 64-bit na MediaInfo.dll file.",
+  "mkvmergeToolInstruction": "Ginagamit ng MKV Profile ang mkvmerge para gumawa at magbago ng mga media file. I-configure ang mkvmerge sa Settings > Miscellaneous at piliin ang mkvmerge.exe file.",
+  "scanNoVideosFound": "Walang suportadong video file sa folder na ito.",
+  "scanDirectoryLimit": "Naabot na ang limitasyon ng directory scan. Taasan ito sa Settings > Preferences para ma-scan ang folder na ito.",
+  "scanNoCorrelation": "Hindi mapangkat ang mga file bilang pelikula o serye.",
+  "noSubtitlesForSeasons": "Walang nahanap na subtitle para sa: {seasons}",
+  "@noSubtitlesForSeasons": {
+    "placeholders": {
+      "seasons": {
+        "type": "String"
+      }
+    }
+  }
 }

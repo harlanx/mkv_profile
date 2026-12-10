@@ -4,6 +4,72 @@ import 'dart:math';
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:path/path.dart' as p;
 
+/// Splits user-entered command options while preserving quoted arguments.
+///
+/// Single and double quotes group whitespace; backslashes escape quotes,
+/// backslashes, and whitespace. No shell expansion is performed.
+List<String> parseCommandLineArguments(String input) {
+  final arguments = <String>[];
+  final current = StringBuffer();
+  var quote = '';
+  var tokenStarted = false;
+
+  for (var index = 0; index < input.length; index++) {
+    final character = input[index];
+    if (character == r'\' && index + 1 < input.length) {
+      final next = input[index + 1];
+      if (next == r'\' ||
+          next == '"' ||
+          next == "'" ||
+          (quote.isEmpty && next.trim().isEmpty)) {
+        current.write(next);
+        tokenStarted = true;
+        index++;
+        continue;
+      }
+      current.write(character);
+      tokenStarted = true;
+      continue;
+    }
+
+    if (quote.isNotEmpty) {
+      if (character == quote) {
+        quote = '';
+      } else {
+        current.write(character);
+      }
+      tokenStarted = true;
+      continue;
+    }
+
+    if (character == '"' || character == "'") {
+      quote = character;
+      tokenStarted = true;
+    } else if (character.trim().isEmpty) {
+      if (tokenStarted) {
+        arguments.add(current.toString());
+        current.clear();
+        tokenStarted = false;
+      }
+    } else {
+      current.write(character);
+      tokenStarted = true;
+    }
+  }
+
+  if (quote.isNotEmpty) {
+    throw const FormatException('Unclosed quote in command options.');
+  }
+  if (tokenStarted) arguments.add(current.toString());
+  return arguments;
+}
+
+/// Returns a normalized comparison key for local filesystem paths.
+String normalizePathKey(String value) {
+  final normalized = p.normalize(p.absolute(value.trim()));
+  return Platform.isWindows ? normalized.toLowerCase() : normalized;
+}
+
 extension LocaleExtension on Locale {
   // Update also when adding new locales
   String get name {
@@ -32,8 +98,10 @@ extension LocaleExtension on Locale {
   }
 
   static String _getFlagEmoji(String countryCode) {
-    return countryCode.toUpperCase().replaceAllMapped(RegExp(r'[A-Z]'),
-        (match) => String.fromCharCode(match.group(0)!.codeUnitAt(0) + 127397));
+    return countryCode.toUpperCase().replaceAllMapped(
+      RegExp(r'[A-Z]'),
+      (match) => String.fromCharCode(match.group(0)!.codeUnitAt(0) + 127397),
+    );
   }
 }
 
@@ -79,11 +147,7 @@ extension DirectoryExtension on Directory {
 
   /// Creates a folder synchronously without replacing existing folder with the exact name
   /// by appending an incremental number.
-  void createSafeSync(
-    String name, {
-    String format = '(d)',
-    bool space = true,
-  }) {
+  void createSafeSync(String name, {String format = '(d)', bool space = true}) {
     final result = nameSafe(name, format, space);
     return Directory(p.join(path, result)).createSync();
   }
@@ -119,10 +183,10 @@ extension StringExtension on String {
   String get capitalized =>
       length > 0 ? '${this[0].toUpperCase()}${substring(1).toLowerCase()}' : '';
 
-  String get titleCased => replaceAll(RegExp(' +'), ' ')
-      .split(' ')
-      .map((str) => str.capitalized)
-      .join(' ');
+  String get titleCased => replaceAll(
+    RegExp(' +'),
+    ' ',
+  ).split(' ').map((str) => str.capitalized).join(' ');
 
   String get removeBlankLines {
     return replaceAll(RegExp(r'(\n\s*){2,}'), '\n');
@@ -181,8 +245,11 @@ extension StringExtension on String {
 }
 
 extension IntExtension on int {
-  String formatByteSize(
-      {int decimals = 1, bool binaryPrefixes = false, bool space = false}) {
+  String formatByteSize({
+    int decimals = 1,
+    bool binaryPrefixes = false,
+    bool space = false,
+  }) {
     if (this <= 0) return '0 B';
     int fac = 1000;
     List suffixes = ['B', 'kB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
@@ -207,7 +274,7 @@ extension IntExtension on int {
       'Pbps',
       'Ebps',
       'Zbps',
-      'Ybps'
+      'Ybps',
     ];
     do {
       bytes = bytes / 1024;
@@ -231,7 +298,7 @@ extension IntExtension on int {
       'PHz',
       'EHz',
       'ZHz',
-      'YHz'
+      'YHz',
     ];
     do {
       hertz = hertz / 1000;
@@ -289,7 +356,8 @@ extension DurationExtension on Duration {
     }
     if (includeMillisecond) {
       tokens.add(
-          '${milliseconds.toString().padLeft(millisecondPad, '0')}$millisecondSymbol');
+        '${milliseconds.toString().padLeft(millisecondPad, '0')}$millisecondSymbol',
+      );
     }
 
     return tokens.join(delimiter);

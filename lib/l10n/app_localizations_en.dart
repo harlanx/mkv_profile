@@ -498,4 +498,35 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get patternsUpdated =>
       'Season and episode patterns are updated to latest!';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get setAsDefaultLanguage => 'Set as default language';
+
+  @override
+  String get mediaInfoToolInstruction =>
+      'MKV Profile uses MediaInfo to read file metadata. Configure MediaInfo in Settings > Miscellaneous and select the correct 64-bit MediaInfo.dll file.';
+
+  @override
+  String get mkvmergeToolInstruction =>
+      'MKV Profile uses mkvmerge to create and modify media files. Configure mkvmerge in Settings > Miscellaneous and select the mkvmerge.exe file.';
+
+  @override
+  String get scanNoVideosFound =>
+      'No supported video files were found in this folder.';
+
+  @override
+  String get scanDirectoryLimit =>
+      'The directory scan limit was reached. Increase it in Settings > Preferences to scan this folder.';
+
+  @override
+  String get scanNoCorrelation =>
+      'The files could not be grouped into a movie or series.';
+
+  @override
+  String noSubtitlesForSeasons(String seasons) {
+    return 'No subtitles were found for: $seasons';
+  }
 }

@@ -38,6 +38,7 @@ class TaskNotifier extends InputBasic with ChangeNotifier {
 class TaskListNotifier extends ChangeNotifier {
   final Map<int, TaskNotifier> _items = {};
   final Set<int> _selected = {};
+  int _nextId = 0;
   Set<int> get selected => _selected;
   Map<int, TaskNotifier> get items => _items;
   bool active = false;
@@ -49,12 +50,7 @@ class TaskListNotifier extends ChangeNotifier {
   }
 
   void add(ShowNotifier show) {
-    _items.addAll({
-      DateTime.now().millisecondsSinceEpoch + show.hashCode: TaskNotifier(
-        show.show,
-        show.profile,
-      ),
-    });
+    _items[_nextId++] = TaskNotifier(show.show, show.profile);
     notifyListeners();
   }
 
