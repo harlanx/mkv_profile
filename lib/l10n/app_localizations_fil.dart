@@ -497,4 +497,12 @@ class AppLocalizationsFil extends AppLocalizations {
   @override
   String get modifiersUpdated =>
       'Ang mga text modifiers ng default profiles ay updated na!';
+
+  @override
+  String get newPatternsAvailable =>
+      'May bagong season at episode patterns na available!';
+
+  @override
+  String get patternsUpdated =>
+      'Updated na sa pinakabagong season at episode patterns!';
 }

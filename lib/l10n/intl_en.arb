@@ -268,5 +268,7 @@
   "selectSubtitleLanguageToInclude": "Select subtitle languages to include and choose to set as default",
   "selectAudioLanguageToInclude": "Select audio languages to include and choose to set as default",
   "newModifiersAvailable": "New text modifiers available!",
-  "modifiersUpdated": "Default profiles' text modifiers are updated to latest!"
+  "modifiersUpdated": "Default profiles' text modifiers are updated to latest!",
+  "newPatternsAvailable": "New season and episode patterns are available!",
+  "patternsUpdated": "Season and episode patterns are updated to latest!"
 }

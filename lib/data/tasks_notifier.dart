@@ -6,7 +6,7 @@ import '../services/app_services.dart';
 
 class TaskNotifier extends InputBasic with ChangeNotifier {
   TaskNotifier(Show item, UserProfile profile)
-      : super(show: item, profile: profile) {
+    : super(show: item, profile: profile) {
     total = item is Movie ? 1 : (item as Series).allVideos.length;
   }
 
@@ -14,10 +14,10 @@ class TaskNotifier extends InputBasic with ChangeNotifier {
   late final int total;
   int completed = 0;
 
-  void updateProgress(double value) async {
-    value.clamp(0, 100);
+  void updateProgress(double value) {
+    final clampedValue = value.clamp(0, 100).toDouble();
 
-    progress = ((completed + (value / 100)) / total) * 100;
+    progress = ((completed + (clampedValue / 100)) / total) * 100;
 
     notifyListeners();
   }
@@ -30,7 +30,7 @@ class TaskNotifier extends InputBasic with ChangeNotifier {
   }
 
   void updateProfile(UserProfile profile) {
-    profile = profile;
+    this.profile = profile;
     notifyListeners();
   }
 }
@@ -50,8 +50,10 @@ class TaskListNotifier extends ChangeNotifier {
 
   void add(ShowNotifier show) {
     _items.addAll({
-      DateTime.now().millisecondsSinceEpoch + show.hashCode:
-          TaskNotifier(show.show, show.profile)
+      DateTime.now().millisecondsSinceEpoch + show.hashCode: TaskNotifier(
+        show.show,
+        show.profile,
+      ),
     });
     notifyListeners();
   }
@@ -66,9 +68,11 @@ class TaskListNotifier extends ChangeNotifier {
   }
 
   void modifiedProfile(UserProfile profile) {
+    final fallbackProfile = AppData.profiles.items.entries.first.value;
     for (var taskN in _items.values) {
-      if (taskN.profile != profile) return;
-      taskN.updateProfile(AppData.profiles.items.entries.first.value);
+      if (taskN.profile == profile) {
+        taskN.updateProfile(fallbackProfile);
+      }
     }
   }
 

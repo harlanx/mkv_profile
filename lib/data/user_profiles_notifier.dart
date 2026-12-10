@@ -78,7 +78,8 @@ class UserProfilesNotifier extends ChangeNotifier {
   Future<void> export(String path) async {
     // Exclude default profiles.
     final toBeSaved = <UserProfile>[
-      for (var item in _items.entries) item.value,
+      for (final item in _items.values)
+        if (!item.isDefault) item,
     ];
     final jsonString = jsonEncode(toBeSaved);
     await File(path).writeAsString(jsonString);

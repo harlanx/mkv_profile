@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:file_selector/file_selector.dart';
 
 import '../../../data/app_data.dart';
+import '../../../models/models.dart';
 import '../../../services/app_services.dart';
 import '../../../utilities/utilities.dart';
 import '../settings_screen_dialogs.dart';
@@ -54,9 +55,7 @@ class ToolsTile extends ConsumerWidget {
                 TextSpan(
                   text: '[${l10n.download}]',
                   style: theme.typography.bodyStrong?.copyWith(
-                    color: theme.accentColor.defaultBrushFor(
-                      theme.brightness,
-                    ),
+                    color: theme.accentColor.defaultBrushFor(theme.brightness),
                     fontSize: 12,
                   ),
                   recognizer: TapGestureRecognizer()
@@ -147,9 +146,7 @@ class ToolsTile extends ConsumerWidget {
                 TextSpan(
                   text: '[${l10n.download}]',
                   style: theme.typography.bodyStrong?.copyWith(
-                    color: theme.accentColor.defaultBrushFor(
-                      theme.brightness,
-                    ),
+                    color: theme.accentColor.defaultBrushFor(theme.brightness),
                     fontSize: 12,
                   ),
                   recognizer: TapGestureRecognizer()
@@ -260,7 +257,8 @@ class AboutTile extends StatelessWidget {
                       final appUpdate = await Utilities.checkVersion();
                       if (appUpdate != null) {
                         if (appUpdate.isOutdated ||
-                            appUpdate.isModifiersOutdated) {
+                            appUpdate.isModifiersOutdated ||
+                            appUpdate.isPatternsOutdated) {
                           if (!context.mounted) return;
                           final wantDownload = await showDialog<bool>(
                             context: context,
@@ -281,6 +279,28 @@ class AboutTile extends StatelessWidget {
                                 builder: (context, close) {
                                   return InfoBar(
                                     title: Text(l10n.modifiersUpdated),
+                                    action: IconButton(
+                                      icon: const Icon(FluentIcons.clear),
+                                      onPressed: close,
+                                    ),
+                                    severity: InfoBarSeverity.success,
+                                  );
+                                },
+                              );
+                            }
+                            if (appUpdate.isPatternsOutdated) {
+                              AppData.appSettings.updateScanningPatterns(
+                                ScanningPatterns.fromJson(
+                                  jsonDecode(appUpdate.patternsInfo)
+                                      as Map<String, dynamic>,
+                                ),
+                              );
+                              if (!context.mounted) return;
+                              await displayInfoBar(
+                                context,
+                                builder: (context, close) {
+                                  return InfoBar(
+                                    title: Text(l10n.patternsUpdated),
                                     action: IconButton(
                                       icon: const Icon(FluentIcons.clear),
                                       onPressed: close,

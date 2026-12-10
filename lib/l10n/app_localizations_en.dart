@@ -490,4 +490,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get modifiersUpdated =>
       'Default profiles\' text modifiers are updated to latest!';
+
+  @override
+  String get newPatternsAvailable =>
+      'New season and episode patterns are available!';
+
+  @override
+  String get patternsUpdated =>
+      'Season and episode patterns are updated to latest!';
 }

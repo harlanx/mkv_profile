@@ -922,6 +922,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Default profiles\' text modifiers are updated to latest!'**
   String get modifiersUpdated;
+
+  /// No description provided for @newPatternsAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'New season and episode patterns are available!'**
+  String get newPatternsAvailable;
+
+  /// No description provided for @patternsUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Season and episode patterns are updated to latest!'**
+  String get patternsUpdated;
 }
 
 class _AppLocalizationsDelegate

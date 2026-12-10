@@ -61,7 +61,7 @@ begin
             begin
                 mres := MsgBox('Do you want to Remove the User Settings?', mbConfirmation, MB_YESNO or MB_DEFBUTTON2);
                 if mres = IDYES then
-                    DelTree(ExpandConstant('{userappdata}\{#MyAppPublisher}'), True, True, True);
+                    DelTree(ExpandConstant('{userappdata}\{#MyAppPublisher}\MKV Profile'), True, True, True);
             end;
     end;
 end;

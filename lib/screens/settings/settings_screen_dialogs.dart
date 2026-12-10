@@ -7,10 +7,7 @@ import '../../models/models.dart';
 import '../../utilities/utilities.dart';
 
 class CreateProfileDialog extends StatelessWidget {
-  CreateProfileDialog({
-    super.key,
-    required this.templates,
-  });
+  CreateProfileDialog({super.key, required this.templates});
   final List<UserProfile> templates;
 
   final ValueNotifier<int> selected = ValueNotifier(0);
@@ -35,10 +32,7 @@ class CreateProfileDialog extends StatelessWidget {
                 },
                 items: List.from(
                   templates.map(
-                    (e) => ComboBoxItem(
-                      value: e.id,
-                      child: Text(e.name),
-                    ),
+                    (e) => ComboBoxItem(value: e.id, child: Text(e.name)),
                   ),
                 ),
               ),
@@ -63,11 +57,7 @@ class CreateProfileDialog extends StatelessWidget {
 }
 
 class DeleteDialog extends StatelessWidget {
-  const DeleteDialog(
-    this.title,
-    this.item, {
-    super.key,
-  });
+  const DeleteDialog(this.title, this.item, {super.key});
 
   final String title;
   final String item;
@@ -94,10 +84,7 @@ class DeleteDialog extends StatelessWidget {
 }
 
 class NewUpdateDialog extends StatelessWidget {
-  const NewUpdateDialog(
-    this.appUpdate, {
-    super.key,
-  });
+  const NewUpdateDialog(this.appUpdate, {super.key});
 
   final AppUpdate appUpdate;
 
@@ -139,11 +126,19 @@ class NewUpdateDialog extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
-                  FluentIcons.ringer_solid,
-                ),
+                const Icon(FluentIcons.ringer_solid),
                 const SizedBox(width: 6),
                 Text(l10n.newModifiersAvailable),
+              ],
+            ),
+          ],
+          if (appUpdate.isPatternsOutdated) ...[
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(FluentIcons.ringer_solid),
+                const SizedBox(width: 6),
+                Text(l10n.newPatternsAvailable),
               ],
             ),
           ],

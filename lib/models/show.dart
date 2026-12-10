@@ -1,4 +1,3 @@
-import 'package:async/async.dart';
 import 'package:path/path.dart' as path;
 
 import '../data/app_data.dart';
@@ -6,29 +5,38 @@ import '../models/models.dart';
 import '../services/app_services.dart';
 import '../utilities/utilities.dart';
 
+class _RetryableAsyncMemoizer {
+  Future<void>? _future;
+
+  Future<void> runOnce(Future<void> Function() callback) {
+    return _future ??= _run(callback);
+  }
+
+  Future<void> _run(Future<void> Function() callback) async {
+    try {
+      await callback();
+    } catch (_) {
+      _future = null;
+      rethrow;
+    }
+  }
+}
+
 abstract class Show {
-  Show({
-    required this.directory,
-  }) : title = directory.name;
+  Show({required this.directory}) : title = directory.name;
 
   String title;
   final Directory directory;
 }
 
 class Movie extends Show {
-  Movie({
-    required super.directory,
-    required this.video,
-  });
+  Movie({required super.directory, required this.video});
 
   final Video video;
 }
 
 class Series extends Show {
-  Series({
-    required super.directory,
-    required this.seasons,
-  });
+  Series({required super.directory, required this.seasons});
 
   final List<Season> seasons;
 
@@ -37,10 +45,8 @@ class Series extends Show {
 }
 
 class Season {
-  Season({
-    required this.number,
-    required this.videos,
-  }) : folderTitle = 'Season ${number.toString().padLeft(2, '0')}';
+  Season({required this.number, required this.videos})
+    : folderTitle = 'Season ${number.toString().padLeft(2, '0')}';
 
   final int number;
   String folderTitle;
@@ -56,8 +62,8 @@ class Video extends TrackProperties {
     this.removeAttachments = false,
     String? title,
     super.include,
-  })  : fileTitle = mainFile.title,
-        super(title: mainFile.title);
+  }) : fileTitle = mainFile.title,
+       super(title: mainFile.title);
 
   final File mainFile;
   final int? season;
@@ -74,7 +80,7 @@ class Video extends TrackProperties {
   final List<AddedTrack> addedAttachments = [];
   bool removeChapters;
   bool removeAttachments;
-  final _memoizer = AsyncMemoizer();
+  final _memoizer = _RetryableAsyncMemoizer();
 
   @override
   Future<void> loadInfo() async {
@@ -85,12 +91,12 @@ class Video extends TrackProperties {
       for (var audio in info.audioInfo) {
         embeddedAudios.add(
           EmbeddedTrack(
-            id: audio.id,
-            uid: audio.uid!,
-            info: audio,
-            title: audio.title,
-            include: true,
-          )
+              id: audio.id,
+              uid: audio.uid!,
+              info: audio,
+              title: audio.title,
+              include: true,
+            )
             ..language = audio.language
             ..flags = audio.flags,
         );
@@ -98,23 +104,19 @@ class Video extends TrackProperties {
       for (var subtitle in info.textInfo) {
         embeddedSubtitles.add(
           EmbeddedTrack(
-            id: subtitle.id,
-            uid: subtitle.uid!,
-            info: subtitle,
-            title: subtitle.title,
-            include: true,
-          )
+              id: subtitle.id,
+              uid: subtitle.uid!,
+              info: subtitle,
+              title: subtitle.title,
+              include: true,
+            )
             ..language = subtitle.language
             ..flags = subtitle.flags,
         );
       }
       for (var chapter in info.menuInfo) {
         embeddedChapters.add(
-          EmbeddedTrack(
-            id: chapter.id,
-            uid: chapter.uid,
-            info: chapter,
-          ),
+          EmbeddedTrack(id: chapter.id, uid: chapter.uid, info: chapter),
         );
       }
 
@@ -132,11 +134,15 @@ class Video extends TrackProperties {
   }
 
   List<TrackProperties> get audios => [...embeddedAudios, ...addedAudios];
-  List<TrackProperties> get subtitles =>
-      [...embeddedSubtitles, ...addedSubtitles];
+  List<TrackProperties> get subtitles => [
+    ...embeddedSubtitles,
+    ...addedSubtitles,
+  ];
   List<TrackProperties> get chapters => [...embeddedChapters, ...addedChapters];
-  List<TrackProperties> get attachments =>
-      [...embeddedAttachments, ...addedAttachments];
+  List<TrackProperties> get attachments => [
+    ...embeddedAttachments,
+    ...addedAttachments,
+  ];
 
   Future<void> addAudios(List<String> filePaths) async {
     final files = filePaths
@@ -168,8 +174,12 @@ class Video extends TrackProperties {
   Future<void> addAttachments(List<String> filePaths) async {
     final files = filePaths
         .map((e) => File(e))
-        .where((file) => [...AppData.fontFormats, ...AppData.imageFormats]
-            .contains(file.extension))
+        .where(
+          (file) => [
+            ...AppData.fontFormats,
+            ...AppData.imageFormats,
+          ].contains(file.extension),
+        )
         .toList();
     final tracks = files.map((e) => AddedTrack(file: e)).toList();
     addedAttachments.addAll(tracks);
@@ -197,16 +207,13 @@ class Video extends TrackProperties {
     final fileName = '$fileTitle.mkv';
     String seasonName = '';
     if (season != null) {
-      final seasonInfo =
-          (show as Series).seasons.singleWhere((s) => s.number == season);
+      final seasonInfo = (show as Series).seasons.singleWhere(
+        (s) => s.number == season,
+      );
       seasonName = seasonInfo.folderTitle;
     }
     folder ??= path.join(show.directory.parent.path, show.title);
-    final output = path.join(
-      folder,
-      seasonName,
-      fileName,
-    );
+    final output = path.join(folder, seasonName, fileName);
     return [
       // Output File
       '--output',
@@ -270,7 +277,7 @@ class EmbeddedTrack extends TrackProperties {
   final int id;
   final String uid;
   final dynamic info;
-  final _memoizer = AsyncMemoizer();
+  final _memoizer = _RetryableAsyncMemoizer();
 
   /// Generates an mkvmerge command for the the embedded track
   List<String> get command {
@@ -305,8 +312,10 @@ class EmbeddedTrack extends TrackProperties {
     bool result = flags['default']!.value;
     // If false, reconfirm by using track title;
     if (!result) {
-      result = identifiers.any((identifier) =>
-          (title ?? '').contains(RegExp(identifier, caseSensitive: true)));
+      result = identifiers.any(
+        (identifier) =>
+            (title ?? '').contains(RegExp(identifier, caseSensitive: true)),
+      );
     }
 
     return result;
@@ -317,8 +326,10 @@ class EmbeddedTrack extends TrackProperties {
     bool result = flags['original_language']!.value;
     // If false, reconfirm by using track title;
     if (!result) {
-      result = identifiers.any((identifier) =>
-          (title ?? '').contains(RegExp(identifier, caseSensitive: true)));
+      result = identifiers.any(
+        (identifier) =>
+            (title ?? '').contains(RegExp(identifier, caseSensitive: true)),
+      );
     }
 
     return result;
@@ -328,8 +339,10 @@ class EmbeddedTrack extends TrackProperties {
     final identifiers = ['Forced'];
     bool result = flags['forced']!.value;
     if (!result) {
-      result = identifiers.any((identifier) =>
-          (title ?? '').contains(RegExp(identifier, caseSensitive: true)));
+      result = identifiers.any(
+        (identifier) =>
+            (title ?? '').contains(RegExp(identifier, caseSensitive: true)),
+      );
     }
 
     return result;
@@ -339,8 +352,10 @@ class EmbeddedTrack extends TrackProperties {
     final identifiers = ['Commentary'];
     bool result = flags['commentary']!.value;
     if (!result) {
-      result = identifiers.any((identifier) =>
-          (title ?? '').contains(RegExp(identifier, caseSensitive: true)));
+      result = identifiers.any(
+        (identifier) =>
+            (title ?? '').contains(RegExp(identifier, caseSensitive: true)),
+      );
     }
 
     return result;
@@ -350,8 +365,10 @@ class EmbeddedTrack extends TrackProperties {
     final identifiers = ['Hearing Impaired', 'SDH', 'CC'];
     bool result = flags['hearing_impaired']!.value;
     if (!result) {
-      result = identifiers.any((identifier) =>
-          (title ?? '').contains(RegExp(identifier, caseSensitive: true)));
+      result = identifiers.any(
+        (identifier) =>
+            (title ?? '').contains(RegExp(identifier, caseSensitive: true)),
+      );
     }
 
     return result;
@@ -361,8 +378,10 @@ class EmbeddedTrack extends TrackProperties {
     final identifiers = ['Visual Impaired', 'AD'];
     bool result = flags['visual_impaired']!.value;
     if (!result) {
-      result = identifiers.any((identifier) =>
-          (title ?? '').contains(RegExp(identifier, caseSensitive: true)));
+      result = identifiers.any(
+        (identifier) =>
+            (title ?? '').contains(RegExp(identifier, caseSensitive: true)),
+      );
     }
 
     return result;
@@ -372,8 +391,10 @@ class EmbeddedTrack extends TrackProperties {
     final identifiers = ['Text Description', 'TD'];
     bool result = flags['text_description']!.value;
     if (!result) {
-      result = identifiers.any((identifier) =>
-          (title ?? '').contains(RegExp(identifier, caseSensitive: true)));
+      result = identifiers.any(
+        (identifier) =>
+            (title ?? '').contains(RegExp(identifier, caseSensitive: true)),
+      );
     }
 
     return result;
@@ -381,15 +402,11 @@ class EmbeddedTrack extends TrackProperties {
 }
 
 class AddedTrack extends TrackProperties {
-  AddedTrack({
-    required this.file,
-    super.title,
-    super.include,
-  });
+  AddedTrack({required this.file, super.title, super.include});
 
   final File file;
   dynamic info;
-  final _memoizer = AsyncMemoizer();
+  final _memoizer = _RetryableAsyncMemoizer();
 
   @override
   Future<void> loadInfo() async {
@@ -417,8 +434,10 @@ class AddedTrack extends TrackProperties {
   Future<bool> get _isOriginalLanguage async {
     final identifiers = ['Original Language'];
     bool result = false;
-    result = identifiers.any((identifier) =>
-        file.title.contains(RegExp(identifier, caseSensitive: true)));
+    result = identifiers.any(
+      (identifier) =>
+          file.title.contains(RegExp(identifier, caseSensitive: true)),
+    );
 
     return result;
   }
@@ -426,8 +445,10 @@ class AddedTrack extends TrackProperties {
   Future<bool> get _isForced async {
     final identifiers = ['Forced'];
     bool result = false;
-    result = identifiers.any((identifier) =>
-        file.title.contains(RegExp(identifier, caseSensitive: true)));
+    result = identifiers.any(
+      (identifier) =>
+          file.title.contains(RegExp(identifier, caseSensitive: true)),
+    );
 
     // if (AppData.subtitleFormats.contains(file.extension)) {
     //   // Usually Forced Subtitles are less than 10KB
@@ -439,8 +460,10 @@ class AddedTrack extends TrackProperties {
   Future<bool> get _isCommentary async {
     final identifiers = ['Commentary'];
     bool result = false;
-    result = identifiers.any((identifier) =>
-        file.title.contains(RegExp(identifier, caseSensitive: true)));
+    result = identifiers.any(
+      (identifier) =>
+          file.title.contains(RegExp(identifier, caseSensitive: true)),
+    );
 
     return result;
   }
@@ -448,8 +471,10 @@ class AddedTrack extends TrackProperties {
   Future<bool> get _isHearingImpaired async {
     final identifiers = ['Hearing Impaired', 'SDH', 'CC'];
     bool result = false;
-    result = identifiers.any((identifier) =>
-        file.title.contains(RegExp(identifier, caseSensitive: true)));
+    result = identifiers.any(
+      (identifier) =>
+          file.title.contains(RegExp(identifier, caseSensitive: true)),
+    );
 
     if (AppData.subtitleFormats.contains(file.extension)) {
       const ls = LineSplitter();
@@ -458,11 +483,14 @@ class AddedTrack extends TrackProperties {
       // Matches (), []. For  <i> </i>, we can use '\<i>(.*?)\<\/i>' however sometimes it exist in non sdh subtitles
       final hearingIndicator = RegExp(r'\[(.*?)\]|\((.*?)\)');
       final visualIndicator = RegExp(
-          r'\[(.*?)Description\]|\((.*?)Description\)|\[(.*?)AD\]|\((.*?)AD\)');
-      final hearingResult =
-          samples.where((text) => hearingIndicator.hasMatch(text));
-      final visualResult =
-          samples.where((text) => visualIndicator.hasMatch(text));
+        r'\[(.*?)Description\]|\((.*?)Description\)|\[(.*?)AD\]|\((.*?)AD\)',
+      );
+      final hearingResult = samples.where(
+        (text) => hearingIndicator.hasMatch(text),
+      );
+      final visualResult = samples.where(
+        (text) => visualIndicator.hasMatch(text),
+      );
       result = hearingResult.length > 3 && visualResult.isEmpty;
     }
     return result;
@@ -471,8 +499,10 @@ class AddedTrack extends TrackProperties {
   Future<bool> get _isVisualImpaired async {
     final identifiers = ['Visual Impaired', 'AD'];
     bool result = false;
-    result = identifiers.any((identifier) =>
-        file.title.contains(RegExp(identifier, caseSensitive: true)));
+    result = identifiers.any(
+      (identifier) =>
+          file.title.contains(RegExp(identifier, caseSensitive: true)),
+    );
 
     return result;
   }
@@ -480,8 +510,10 @@ class AddedTrack extends TrackProperties {
   Future<bool> get _isTextDescription async {
     final identifiers = ['Text Description', 'TD'];
     bool result = false;
-    result = identifiers.any((identifier) =>
-        file.title.contains(RegExp(identifier, caseSensitive: true)));
+    result = identifiers.any(
+      (identifier) =>
+          file.title.contains(RegExp(identifier, caseSensitive: true)),
+    );
 
     if (AppData.subtitleFormats.contains(file.extension)) {
       const ls = LineSplitter();
@@ -489,9 +521,11 @@ class AddedTrack extends TrackProperties {
       final samples = content.take(500);
       // Matches (), []. For  <i> </i>, we can use '\<i>(.*?)\<\/i>' however sometimes it exist in non sdh subtitles
       final visualIndicator = RegExp(
-          r'\[(.*?)Description\]|\((.*?)Description\)|\[(.*?)TD\]|\((.*?)TD\)|\[(.*?)AD\]|\((.*?)AD\)');
-      final visualResult =
-          samples.where((text) => visualIndicator.hasMatch(text));
+        r'\[(.*?)Description\]|\((.*?)Description\)|\[(.*?)TD\]|\((.*?)TD\)|\[(.*?)AD\]|\((.*?)AD\)',
+      );
+      final visualResult = samples.where(
+        (text) => visualIndicator.hasMatch(text),
+      );
       result = visualResult.length > 3;
     }
     return result;
@@ -521,7 +555,7 @@ class AddedTrack extends TrackProperties {
         ],
         if ((extraOptions ?? '').isNotEmpty)
           ...extraOptions!.replaceAll('%id%', '0').split(' '),
-        file.path
+        file.path,
       ],
     ];
   }

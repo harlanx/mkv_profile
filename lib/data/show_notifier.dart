@@ -1,7 +1,6 @@
 import 'dart:async';
-import 'package:fluent_ui/fluent_ui.dart';
 
-import 'package:async/async.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 
 import '../models/models.dart';
 import '../services/app_services.dart';
@@ -9,22 +8,35 @@ import '../utilities/utilities.dart';
 import 'app_data.dart';
 
 class ShowNotifier extends InputBasic with ChangeNotifier {
-  ShowNotifier(
-    Show show,
-    UserProfile profile,
-  ) : super(show: show, profile: profile);
+  ShowNotifier(Show show, UserProfile profile)
+    : super(show: show, profile: profile);
 
   final Set<String> expandedNodes = {};
-  final _memoizer = AsyncMemoizer();
+  Future<void>? _loadingInfo;
 
   void refresh() => notifyListeners();
 
-  Future<void> loadInfo() async {
-    return await _memoizer.runOnce(() async {
+  Future<void> loadInfo() {
+    final loadingInfo = _loadingInfo;
+    if (loadingInfo != null) return loadingInfo;
+
+    final future = _loadInfo();
+    _loadingInfo = future;
+    return future.catchError((Object error, StackTrace stackTrace) {
+      _loadingInfo = null;
+      Error.throwWithStackTrace(error, stackTrace);
+    });
+  }
+
+  Future<void> _loadInfo() async {
+    var scannerLoaded = false;
+    try {
       MetadataScanner.load();
+      scannerLoaded = true;
       MetadataScanner.active = true;
-      final videos =
-          show is Movie ? [(show as Movie).video] : (show as Series).allVideos;
+      final videos = show is Movie
+          ? [(show as Movie).video]
+          : (show as Series).allVideos;
       for (var v in videos) {
         await v.loadInfo();
         for (final audio in v.audios) {
@@ -34,15 +46,17 @@ class ShowNotifier extends InputBasic with ChangeNotifier {
           await subtitle.loadInfo();
         }
       }
-      MetadataScanner.unload();
+    } finally {
       MetadataScanner.active = false;
-    });
+      if (scannerLoaded) MetadataScanner.unload();
+    }
   }
 
   void _previewProfile() {
     show.title = TitleScanner.show(this);
-    final videos =
-        show is Movie ? [(show as Movie).video] : (show as Series).allVideos;
+    final videos = show is Movie
+        ? [(show as Movie).video]
+        : (show as Series).allVideos;
     for (var video in videos) {
       video.fileTitle = TitleScanner.video(show.title, video, profile);
       video.title = video.fileTitle;
@@ -145,8 +159,9 @@ class ShowNotifier extends InputBasic with ChangeNotifier {
   /// Original Language, Forced, Commentary,
   /// HearingImpaired, VisualImpaired, TextDescription
   void sortTracks() {
-    final videos =
-        show is Movie ? [(show as Movie).video] : (show as Series).allVideos;
+    final videos = show is Movie
+        ? [(show as Movie).video]
+        : (show as Series).allVideos;
 
     for (var v in videos) {
       v.embeddedAudios.sort(_sortMethodA);
@@ -211,10 +226,7 @@ class ShowNotifier extends InputBasic with ChangeNotifier {
   }
 
   ShowNotifier copyWith({Show? show, UserProfile? profile}) {
-    return ShowNotifier(
-      show ?? this.show,
-      profile ?? this.profile,
-    );
+    return ShowNotifier(show ?? this.show, profile ?? this.profile);
   }
 
   void updateProfile(UserProfile profile) {
@@ -250,13 +262,18 @@ class ShowListNotifier extends ChangeNotifier {
               if (!items.values.any((e) => e.show.directory.path == path)) {
                 final result = await PathScanner.scan(path);
                 if (result.failedGroups.isNotEmpty) {
-                  failedPaths.add(ScanError(
+                  failedPaths.add(
+                    ScanError(
                       'No subtitles found for: ${result.failedGroups.join(', ')}',
-                      path));
+                      path,
+                    ),
+                  );
                 }
                 _items.addAll({
                   path.hashCode: ShowNotifier(
-                      result.show, AppData.profiles.items.entries.first.value)
+                    result.show,
+                    AppData.profiles.items.entries.first.value,
+                  ),
                 });
                 notifyListeners();
               }
@@ -277,8 +294,7 @@ class ShowListNotifier extends ChangeNotifier {
         context: AppData.mainNavigatorKey.currentContext!,
         builder: (context) => const ToolNotExistDialog(
           toolName: 'MediaInfo',
-          info:
-              'This app relies on MediaInfo.dll (64 bit) to fetch metadata/info of a file. Please configure in Settings > Misc > MediaInfo then browse for the correct .dll file.',
+          info: 'This app relies on MediaInfo.dll (64 bit) to fetch metadata/info of a file. Please configure in Settings > Misc > MediaInfo then browse for the correct .dll file.',
         ),
       );
     }
@@ -295,9 +311,11 @@ class ShowListNotifier extends ChangeNotifier {
   }
 
   void modifiedProfile(UserProfile profile) {
+    final fallbackProfile = AppData.profiles.items.entries.first.value;
     for (var showN in _items.values) {
-      if (showN.profile != profile) return;
-      showN.updateProfile(AppData.profiles.items.entries.first.value);
+      if (showN.profile == profile) {
+        showN.updateProfile(fallbackProfile);
+      }
     }
   }
 }

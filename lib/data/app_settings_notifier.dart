@@ -181,7 +181,7 @@ class AppSettingsNotifier extends ChangeNotifier {
     notifyListeners();
   }
 
-  void updateScanningPatterns(ScanningPatterns scanningPatterns) async {
+  void updateScanningPatterns(ScanningPatterns scanningPatterns) {
     this.scanningPatterns = scanningPatterns;
     notifyListeners();
   }

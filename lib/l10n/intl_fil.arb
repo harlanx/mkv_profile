@@ -268,5 +268,7 @@
   "selectSubtitleLanguageToInclude": "Piliin ang mga lengguwahe ng subtitle na isasama at pumili ng itatakdang default",
   "selectAudioLanguageToInclude": "Piliin ang mga lengguwahe ng audio na isasama at pumili ng itatakdang default",
   "newModifiersAvailable": "May bagong text modifiers na available!",
-  "modifiersUpdated": "Ang mga text modifiers ng default profiles ay updated na!"
+  "modifiersUpdated": "Ang mga text modifiers ng default profiles ay updated na!",
+  "newPatternsAvailable": "May bagong season at episode patterns na available!",
+  "patternsUpdated": "Updated na sa pinakabagong season at episode patterns!"
 }

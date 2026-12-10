@@ -73,6 +73,7 @@ flutter:
     - assets/mkvmerge/
     - assets/mediainfo/
     - default_modifiers.json
+    - default_patterns.json
 
 flutter_launcher_icons:
   windows:

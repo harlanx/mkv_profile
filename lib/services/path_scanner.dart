@@ -4,20 +4,22 @@ import '../utilities/utilities.dart';
 
 class PathScanner {
   static Future<GroupingResult> scan(String path) async {
-    dynamic entityForAbsolutePath;
-    if (path.isNotEmpty) {
-      entityForAbsolutePath = await FileSystemEntity.isDirectory(path)
-          ? Directory(path)
-          : File(path);
+    final inputPath = path.trim();
+    if (inputPath.isEmpty) {
+      throw ArgumentError.value(path, 'path', 'A path is required.');
     }
 
-    final dir = Directory(entityForAbsolutePath.absolute.path);
+    final entityType = await FileSystemEntity.type(
+      inputPath,
+      followLinks: true,
+    );
+    final dir = switch (entityType) {
+      FileSystemEntityType.directory => Directory(inputPath),
+      FileSystemEntityType.file => File(inputPath).parent,
+      _ => throw FileSystemException('Path does not exist.', inputPath),
+    };
     final dirContents = await _recursiveScan(dir);
-    try {
-      _isForGrouping(dirContents);
-    } catch (e) {
-      rethrow;
-    }
+    _isForGrouping(dirContents);
     return await FileGrouper.group(dirContents);
   }
 
@@ -36,10 +38,7 @@ class PathScanner {
         }
       }
     }
-    return PathData(
-      directories: dirs,
-      files: files,
-    );
+    return PathData(directories: dirs, files: files);
   }
 
   static void _isForGrouping(PathData data) {
@@ -56,10 +55,7 @@ class PathData {
   late final List<File> videos;
   late final List<File> otherFiles;
 
-  PathData({
-    required this.directories,
-    required this.files,
-  }) {
+  PathData({required this.directories, required this.files}) {
     mainDir = directories.first;
     videos = files
         .where((item) => AppData.videoFormats.contains(item.extension))

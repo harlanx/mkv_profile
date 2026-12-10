@@ -10,16 +10,15 @@ class FileGrouper {
       final video = pathData.videos.first;
       return GroupingResult(
         Movie(
-            directory: pathData.mainDir,
-            video: Video(
-              mainFile: video,
-            )
-              ..addedSubtitles
-                  .addAll(await _fetchSubtitles(pathData.otherFiles))
-              ..addedAudios.addAll(await _fetchAudios(pathData.otherFiles))
-              ..addedChapters.addAll(await _fetchChapters(pathData.otherFiles))
-              ..addedAttachments
-                  .addAll(await _fetchAttachments(pathData.otherFiles))),
+          directory: pathData.mainDir,
+          video: Video(mainFile: video)
+            ..addedSubtitles.addAll(await _fetchSubtitles(pathData.otherFiles))
+            ..addedAudios.addAll(await _fetchAudios(pathData.otherFiles))
+            ..addedChapters.addAll(await _fetchChapters(pathData.otherFiles))
+            ..addedAttachments.addAll(
+              await _fetchAttachments(pathData.otherFiles),
+            ),
+        ),
       );
     }
 
@@ -53,11 +52,14 @@ class FileGrouper {
         final Set<File> relatedFiles = {};
         // Get files with same name as the video
         relatedFiles.addAll(
-            pathData.otherFiles.where((file) => file.title == v.title).toSet());
+          pathData.otherFiles.where((file) => file.title == v.title).toSet(),
+        );
         // Get files with the same folder name as the video
-        relatedFiles.addAll(pathData.otherFiles
-            .where((file) => file.parent.name == v.title)
-            .toSet());
+        relatedFiles.addAll(
+          pathData.otherFiles
+              .where((file) => file.parent.name == v.title)
+              .toSet(),
+        );
 
         // Get files using season number in path and episode number in file title
         for (var otherFile in pathData.otherFiles) {
@@ -67,16 +69,17 @@ class FileGrouper {
           }
         }
 
-        videos.add(Video(
-          mainFile: v,
-          season: seasonNumber,
-          episode: detectedEpisode,
-        )
-          ..addedSubtitles.addAll(await _fetchSubtitles(relatedFiles.toList()))
-          ..addedAudios.addAll(await _fetchAudios(relatedFiles.toList()))
-          ..addedChapters.addAll(await _fetchChapters(relatedFiles.toList()))
-          ..addedAttachments
-              .addAll(await _fetchAttachments(relatedFiles.toList())));
+        videos.add(
+          Video(mainFile: v, season: seasonNumber, episode: detectedEpisode)
+            ..addedSubtitles.addAll(
+              await _fetchSubtitles(relatedFiles.toList()),
+            )
+            ..addedAudios.addAll(await _fetchAudios(relatedFiles.toList()))
+            ..addedChapters.addAll(await _fetchChapters(relatedFiles.toList()))
+            ..addedAttachments.addAll(
+              await _fetchAttachments(relatedFiles.toList()),
+            ),
+        );
       }
       // Sort by file name
       videos.sort((a, b) => compareNatural(a.mainFile.name, b.mainFile.name));
@@ -92,13 +95,17 @@ class FileGrouper {
             final detectedEpisode = await _fetchEpisode(v.title);
             final Set<File> relatedFiles = {};
             // Get files with same name as the video
-            relatedFiles.addAll(pathData.otherFiles
-                .where((element) => element.title == v.title)
-                .toSet());
+            relatedFiles.addAll(
+              pathData.otherFiles
+                  .where((element) => element.title == v.title)
+                  .toSet(),
+            );
             // Get files with the same folder name as the video
-            relatedFiles.addAll(pathData.otherFiles
-                .where((element) => element.parent.name == v.title)
-                .toSet());
+            relatedFiles.addAll(
+              pathData.otherFiles
+                  .where((element) => element.parent.name == v.title)
+                  .toSet(),
+            );
             // Get files with the same detected season and episode number
             // Maybe add option to disable this in the future
             for (var otherFile in pathData.otherFiles) {
@@ -112,25 +119,27 @@ class FileGrouper {
               }
             }
 
-            videos.add(Video(
-              mainFile: v,
-              season: seasonNumber,
-              episode: detectedEpisode,
-            )
-              ..addedSubtitles
-                  .addAll(await _fetchSubtitles(relatedFiles.toList()))
-              ..addedAudios.addAll(await _fetchAudios(relatedFiles.toList()))
-              ..addedChapters
-                  .addAll(await _fetchChapters(relatedFiles.toList()))
-              ..addedAttachments
-                  .addAll(await _fetchAttachments(relatedFiles.toList())));
+            videos.add(
+              Video(mainFile: v, season: seasonNumber, episode: detectedEpisode)
+                ..addedSubtitles.addAll(
+                  await _fetchSubtitles(relatedFiles.toList()),
+                )
+                ..addedAudios.addAll(await _fetchAudios(relatedFiles.toList()))
+                ..addedChapters.addAll(
+                  await _fetchChapters(relatedFiles.toList()),
+                )
+                ..addedAttachments.addAll(
+                  await _fetchAttachments(relatedFiles.toList()),
+                ),
+            );
           }
         }
 
         if (videos.isNotEmpty) {
           // Sort by file name
-          videos
-              .sort((a, b) => compareNatural(a.mainFile.name, b.mainFile.name));
+          videos.sort(
+            (a, b) => compareNatural(a.mainFile.name, b.mainFile.name),
+          );
           seasons.add(Season(number: seasonNumber, videos: videos));
           successGroup.add('Season $seasonNumber');
         } else {
@@ -144,10 +153,7 @@ class FileGrouper {
     }
 
     return GroupingResult(
-      Series(
-        directory: pathData.mainDir,
-        seasons: seasons,
-      ),
+      Series(directory: pathData.mainDir, seasons: seasons),
       failedGroups: Set.from(failGroup.difference(successGroup)),
     );
   }
@@ -155,24 +161,33 @@ class FileGrouper {
   static Future<int?> _fetchSeason(String text) async {
     // Match explicit season labels; arbitrary numbers may be years or video specs.
     final match = RegExp(
-      r'\b(?:season|s)[ ._-]?(\d{1,3})(?=\b|e)',
+      AppData.appSettings.scanningPatterns.season,
       caseSensitive: false,
     ).firstMatch(text);
-    return match == null ? null : int.tryParse(match.group(1)!);
+    return match == null ? null : _numberFromMatch(match, useLast: false);
   }
 
   static Future<int?> _fetchEpisode(String text) async {
-    final patterns = <RegExp>[
-      RegExp(r'\bS\d{1,3}\s*E\s*(\d{1,4})\b', caseSensitive: false),
-      RegExp(r'\b\d{1,3}\s*[xX]\s*(\d{1,4})\b'),
-      RegExp(r'\bE\s*(\d{1,4})\b', caseSensitive: false),
-      RegExp(r'\b(?:episode|ep)\s*[._ -]?(\d{1,4})\b', caseSensitive: false),
-    ];
-    for (final pattern in patterns) {
-      final match = pattern.firstMatch(text);
-      if (match != null) return int.tryParse(match.group(1)!);
+    final match = RegExp(
+      AppData.appSettings.scanningPatterns.episode,
+      caseSensitive: false,
+    ).firstMatch(text);
+    return match == null ? null : _numberFromMatch(match, useLast: true);
+  }
+
+  static int? _numberFromMatch(RegExpMatch match, {required bool useLast}) {
+    final numbers = <String>[];
+    for (var groupIndex = 1; groupIndex <= match.groupCount; groupIndex++) {
+      final group = match.group(groupIndex);
+      if (group != null) {
+        numbers.addAll(RegExp(r'\d+').allMatches(group).map((m) => m[0]!));
+      }
     }
-    return null;
+    if (numbers.isEmpty) {
+      numbers.addAll(RegExp(r'\d+').allMatches(match[0]!).map((m) => m[0]!));
+    }
+    if (numbers.isEmpty) return null;
+    return int.tryParse(useLast ? numbers.last : numbers.first);
   }
 
   static Future<bool> _isMovie(PathData pathData) async {
@@ -196,7 +211,8 @@ class FileGrouper {
   }
 
   static Future<List<AddedTrack>> _fetchSubtitles(
-      List<File> relatedFiles) async {
+    List<File> relatedFiles,
+  ) async {
     return relatedFiles
         .where((element) => AppData.subtitleFormats.contains(element.extension))
         .map((e) => AddedTrack(file: e))
@@ -204,7 +220,8 @@ class FileGrouper {
   }
 
   static Future<List<AddedTrack>> _fetchChapters(
-      List<File> relatedFiles) async {
+    List<File> relatedFiles,
+  ) async {
     return relatedFiles
         .where((element) => AppData.chapterFormats.contains(element.extension))
         .map((e) => AddedTrack(file: e))
@@ -212,11 +229,14 @@ class FileGrouper {
   }
 
   static Future<List<AddedTrack>> _fetchAttachments(
-      List<File> relatedFiles) async {
+    List<File> relatedFiles,
+  ) async {
     return relatedFiles
-        .where((element) =>
-            AppData.fontFormats.contains(element.extension) ||
-            AppData.imageFormats.contains(element.extension))
+        .where(
+          (element) =>
+              AppData.fontFormats.contains(element.extension) ||
+              AppData.imageFormats.contains(element.extension),
+        )
         .map((e) => AddedTrack(file: e))
         .toList();
   }
