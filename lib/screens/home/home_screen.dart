@@ -64,7 +64,7 @@ class HomeScreen extends StatelessWidget {
             return Container(
               padding: const EdgeInsets.all(5.0),
               color: dragging
-                  ? theme.resources.textFillColorDisabled.withOpacity(0.15)
+                  ? theme.resources.textFillColorDisabled.withValues(alpha: 0.15)
                   : null,
               child: Center(
                 child: Text(
@@ -137,7 +137,7 @@ class InputPanel extends StatelessWidget {
                 margin: const EdgeInsets.all(5.0),
                 decoration: ShapeDecoration(
                   color: dragging
-                      ? theme.resources.textFillColorDisabled.withOpacity(0.15)
+                      ? theme.resources.textFillColorDisabled.withValues(alpha: 0.15)
                       : null,
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(4.0)),
@@ -786,13 +786,7 @@ class _VideoNodeState extends State<VideoNode> {
                       for (final flagEntry in widget.video.flags.entries)
                         MenuFlyoutItem(
                           leading: Icon(
-                            IconData(
-                              flagEntry.value.iconData['id'],
-                              fontFamily:
-                                  flagEntry.value.iconData['fontFamily'],
-                              fontPackage:
-                                  flagEntry.value.iconData['fontPackage'],
-                            ),
+                            flagEntry.value.iconData,
                             color: flagEntry.value.value
                                 ? theme.accentColor
                                     .defaultBrushFor(theme.brightness)
@@ -878,7 +872,7 @@ class _VideoNodeState extends State<VideoNode> {
             return Container(
               decoration: ShapeDecoration(
                 color: dragging
-                    ? theme.resources.textFillColorDisabled.withOpacity(0.15)
+                    ? theme.resources.textFillColorDisabled.withValues(alpha: 0.15)
                     : null,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(4.0),
@@ -1638,13 +1632,7 @@ class _TrackNodeState extends State<TrackNode> {
                       for (final flagEntry in widget.track.flags.entries)
                         MenuFlyoutItem(
                           leading: Icon(
-                            IconData(
-                              flagEntry.value.iconData['id'],
-                              fontFamily:
-                                  flagEntry.value.iconData['fontFamily'],
-                              fontPackage:
-                                  flagEntry.value.iconData['fontPackage'],
-                            ),
+                            flagEntry.value.iconData,
                             color: flagEntry.value.value
                                 ? theme.accentColor
                                     .defaultBrushFor(theme.brightness)

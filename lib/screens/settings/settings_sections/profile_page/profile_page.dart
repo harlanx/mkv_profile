@@ -679,7 +679,7 @@ class ProfilePage extends StatelessWidget {
                                     buildDefaultDragHandles: false,
                                     itemCount:
                                         editProfile.audioLanguages.length,
-                                    onReorder:
+                                    onReorderItem:
                                         editProfile.reorderAudioLanguages,
                                     proxyDecorator: _proxyDecorator,
                                     itemBuilder: (context, index) {
@@ -808,7 +808,7 @@ class ProfilePage extends StatelessWidget {
                                     buildDefaultDragHandles: false,
                                     itemCount:
                                         editProfile.subtitleLanguages.length,
-                                    onReorder:
+                                    onReorderItem:
                                         editProfile.reorderSubtitleLanguages,
                                     proxyDecorator: _proxyDecorator,
                                     itemBuilder: (context, index) {
@@ -926,7 +926,7 @@ class ProfilePage extends StatelessWidget {
                                   buildDefaultDragHandles: false,
                                   itemCount:
                                       editProfile.defaultFlagOrder.length,
-                                  onReorder: editProfile.reorderFlagOrder,
+                                  onReorderItem: editProfile.reorderFlagOrder,
                                   proxyDecorator: _proxyDecorator,
                                   itemBuilder: (context, index) {
                                     final flag = editProfile.defaultFlagOrder

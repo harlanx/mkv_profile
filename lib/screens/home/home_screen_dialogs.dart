@@ -365,12 +365,7 @@ class _VideoTitleDialogState extends State<VideoTitleDialog> {
                             l10n.flag_descriptions(flagEntry.key.definedKey),
                         child: mt.ChoiceChip(
                           avatar: Icon(
-                            IconData(
-                              flagEntry.key.iconData['id'],
-                              fontFamily: flagEntry.key.iconData['fontFamily'],
-                              fontPackage:
-                                  flagEntry.key.iconData['fontPackage'],
-                            ),
+                            flagEntry.key.iconData,
                           ),
                           label: Text(flagEntry.key.name),
                           selected: value,
@@ -642,12 +637,7 @@ class _TrackDialogState extends State<TrackDialog> {
                             l10n.flag_descriptions(flagEntry.key.definedKey),
                         child: mt.ChoiceChip(
                           avatar: Icon(
-                            IconData(
-                              flagEntry.key.iconData['id'],
-                              fontFamily: flagEntry.key.iconData['fontFamily'],
-                              fontPackage:
-                                  flagEntry.key.iconData['fontPackage'],
-                            ),
+                            flagEntry.key.iconData,
                           ),
                           label: Text(flagEntry.key.name),
                           selected: value,

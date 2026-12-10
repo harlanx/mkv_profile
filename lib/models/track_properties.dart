@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+
 import '../data/app_data.dart';
 import '../models/models.dart';
 
@@ -16,75 +18,66 @@ abstract class TrackProperties {
   Map<String, Flag> flags = {
     'enabled': Flag(
       name: 'Enabled',
-      iconData: {
-        'id': 0xe73e,
-        'fontFamily': 'FluentIcons',
-        'fontPackage': 'fluent_ui',
-      },
+      iconData: const IconData(
+        0xe73e,
+        fontFamily: 'FluentIcons',
+        fontPackage: 'fluent_ui',
+      ),
       argument: '--track-enabled-flag',
     ),
     'default': Flag(
       name: 'Default',
-      iconData: {
-        'id': 0xea38,
-        'fontFamily': 'FluentIcons',
-        'fontPackage': 'fluent_ui',
-      },
+      iconData: const IconData(
+        0xea38,
+        fontFamily: 'FluentIcons',
+        fontPackage: 'fluent_ui',
+      ),
       argument: '--default-track-flag',
     ),
     'original_language': Flag(
       name: 'Original Language',
       shortenedName: 'Original',
-      iconData: {
-        'id': 0xf2b7,
-        'fontFamily': 'FluentIcons',
-        'fontPackage': 'fluent_ui',
-      },
+      iconData: const IconData(
+        0xf2b7,
+        fontFamily: 'FluentIcons',
+        fontPackage: 'fluent_ui',
+      ),
       argument: '--original-flag',
     ),
     'forced': Flag(
       name: 'Forced',
-      iconData: {
-        'id': 0xe945,
-        'fontFamily': 'FluentIcons',
-        'fontPackage': 'fluent_ui',
-      },
+      iconData: const IconData(
+        0xe945,
+        fontFamily: 'FluentIcons',
+        fontPackage: 'fluent_ui',
+      ),
       argument: '--forced-display-flag',
     ),
     'commentary': Flag(
       name: 'Commentary',
-      iconData: {
-        'id': 0xe90a,
-        'fontFamily': 'FluentIcons',
-        'fontPackage': 'fluent_ui',
-      },
+      iconData: const IconData(
+        0xe90a,
+        fontFamily: 'FluentIcons',
+        fontPackage: 'fluent_ui',
+      ),
       argument: '--commentary-flag',
     ),
     'hearing_impaired': Flag(
       name: 'Hearing Impaired',
       shortenedName: 'SDH',
-      iconData: {
-        'id': 0xe307,
-        'fontFamily': 'MaterialIcons',
-      },
+      iconData: const IconData(0xe307, fontFamily: 'MaterialIcons'),
       argument: '--hearing-impaired-flag',
     ),
     'visual_impaired': Flag(
       name: 'Visual Impaired',
       shortenedName: 'AD',
-      iconData: {
-        'id': 0xf05e9,
-        'fontFamily': 'MaterialIcons',
-      },
+      iconData: const IconData(0xf05e9, fontFamily: 'MaterialIcons'),
       argument: '--visual-impaired-flag',
     ),
     'text_description': Flag(
       name: 'Text Description',
       shortenedName: 'TD',
-      iconData: {
-        'id': 0xf3c0,
-        'fontFamily': 'MaterialIcons',
-      },
+      iconData: const IconData(0xf3c0, fontFamily: 'MaterialIcons'),
       argument: '--text-descriptions-flag',
     ),
   };
@@ -155,7 +148,7 @@ class Flag {
   final String name;
   final String definedKey;
   late final String shortenedName;
-  final Map<String, dynamic> iconData;
+  final IconData iconData;
   final String argument;
   bool value;
 

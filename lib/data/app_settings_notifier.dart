@@ -101,7 +101,7 @@ class AppSettingsNotifier extends ChangeNotifier {
         'textMatchingAlgorithm': textMatchingAlgorithm.name,
         'themeMode': themeMode.name,
         'accentMode': accentMode.name,
-        'customAccent': customAccent.value,
+        'customAccent': customAccent.toARGB32(),
         'locale': locale.languageCode,
         'windowEffect': windowEffect.name,
         'windowSize': {'width': windowSize.width, 'height': windowSize.height},
@@ -199,7 +199,7 @@ class AppSettingsNotifier extends ChangeNotifier {
         WindowEffect.solid,
         WindowEffect.acrylic,
       ].contains(effect.value)
-          ? theme.micaBackgroundColor.withOpacity(0.05)
+          ? theme.micaBackgroundColor.withValues(alpha: 0.05)
           : Colors.transparent,
       dark: theme.brightness.isDark,
     );
@@ -261,7 +261,7 @@ class AppSettingsNotifier extends ChangeNotifier {
     );
 
     final tones = FlexCorePalette.fromSeeds(
-      primary: colorScheme.primary.value,
+      primary: colorScheme.primary.toARGB32(),
     ).primary;
     final lighter = HSLColor.fromColor(Color(tones.get(60)));
     final isThemeDark = themeMode == ThemeMode.dark ||

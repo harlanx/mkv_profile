@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 
-import 'package:equatable/equatable.dart';
+import 'package:collection/collection.dart';
 
-class UserProfile extends ChangeNotifier with EquatableMixin {
+class UserProfile extends ChangeNotifier {
   UserProfile({
     required this.id,
     required this.name,
@@ -366,7 +366,6 @@ class UserProfile extends ChangeNotifier with EquatableMixin {
   }
 
   void reorderAudioLanguages(int oldIndex, int newIndex) {
-    if (newIndex > oldIndex) newIndex -= 1;
     final languagesCopy = List<String>.from(audioLanguages);
     final item = languagesCopy.removeAt(oldIndex);
     audioLanguages = languagesCopy..insert(newIndex, item);
@@ -397,7 +396,6 @@ class UserProfile extends ChangeNotifier with EquatableMixin {
   }
 
   void reorderSubtitleLanguages(int oldIndex, int newIndex) {
-    if (newIndex > oldIndex) newIndex -= 1;
     final languagesCopy = List<String>.from(subtitleLanguages);
     final item = languagesCopy.removeAt(oldIndex);
     subtitleLanguages = languagesCopy..insert(newIndex, item);
@@ -416,7 +414,6 @@ class UserProfile extends ChangeNotifier with EquatableMixin {
   }
 
   void reorderFlagOrder(int oldIndex, int newIndex) {
-    if (newIndex > oldIndex) newIndex -= 1;
     final flagOrderCopy = List<String>.from(defaultFlagOrder);
     final item = flagOrderCopy.removeAt(oldIndex);
     defaultFlagOrder = flagOrderCopy..insert(newIndex, item);
@@ -433,7 +430,6 @@ class UserProfile extends ChangeNotifier with EquatableMixin {
     notifyListeners();
   }
 
-  @override
   List<Object> get props => [
         id,
         name,
@@ -454,6 +450,15 @@ class UserProfile extends ChangeNotifier with EquatableMixin {
         modifiers,
         useFolderName,
       ];
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UserProfile &&
+          const DeepCollectionEquality().equals(props, other.props);
+
+  @override
+  int get hashCode => const DeepCollectionEquality().hash(props);
 }
 
 class TextModifier {
