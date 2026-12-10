@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart' show Material;
 import 'package:fluent_ui/fluent_ui.dart';
 
 import 'package:multi_split_view/multi_split_view.dart';
-import 'package:pluto_grid_plus/pluto_grid_plus.dart';
+import 'package:trina_grid/trina_grid.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/app_data.dart';
@@ -20,9 +20,9 @@ class OutputsScreen extends ConsumerStatefulWidget {
 class OutputsScreenState extends ConsumerState<OutputsScreen>
     with WidgetsBindingObserver {
   late final outputs = AppData.outputs;
-  late final PlutoGridStateManager _manager;
-  final List<PlutoColumn> _columns = [];
-  final List<PlutoRow> _rows = [];
+  late final TrinaGridStateManager _manager;
+  final List<TrinaColumn> _columns = [];
+  final List<TrinaRow> _rows = [];
   final _verticalCtrl = ScrollController(),
       _horizontalCtrl = ScrollController();
   final _selectedOutput = ValueNotifier<OutputBasic?>(null);
@@ -35,9 +35,9 @@ class OutputsScreenState extends ConsumerState<OutputsScreen>
           return SizedBox.expand(
             child: Material(
               color: Colors.transparent,
-              child: PlutoGrid(
-                mode: PlutoGridMode.selectWithOneTap,
-                configuration: _plutoConfig(
+              child: TrinaGrid(
+                mode: TrinaGridMode.selectWithOneTap,
+                configuration: _trinaConfig(
                   context,
                   AppData.appSettings.themeMode,
                 ),
@@ -143,7 +143,7 @@ class OutputsScreenState extends ConsumerState<OutputsScreen>
   @override
   void didChangePlatformBrightness() {
     _manager.setConfiguration(
-      _plutoConfig(context, AppData.appSettings.themeMode),
+      _trinaConfig(context, AppData.appSettings.themeMode),
     );
     _manager.notifyListeners();
     super.didChangePlatformBrightness();
@@ -210,16 +210,16 @@ class OutputsScreenState extends ConsumerState<OutputsScreen>
     _manager.removeAllRows();
     _manager.removeColumns(_manager.columns);
     _manager.insertColumns(0, [
-      PlutoColumn(
+      TrinaColumn(
         title: 'ID',
         field: 'id',
-        type: PlutoColumnType.text(),
+        type: TrinaColumnType.text(),
         hide: true,
       ),
-      PlutoColumn(
+      TrinaColumn(
         title: l10n.info,
         field: 'info',
-        type: PlutoColumnType.text(),
+        type: TrinaColumnType.text(),
         enableRowChecked: outputs.items.isNotEmpty,
         readOnly: true,
         enableSorting: false,
@@ -263,10 +263,10 @@ class OutputsScreenState extends ConsumerState<OutputsScreen>
           );
         },
       ),
-      PlutoColumn(
+      TrinaColumn(
         title: l10n.profile,
         field: 'profile',
-        type: PlutoColumnType.text(),
+        type: TrinaColumnType.text(),
         readOnly: true,
         enableSorting: true,
         enableColumnDrag: false,
@@ -276,10 +276,10 @@ class OutputsScreenState extends ConsumerState<OutputsScreen>
         enableHideColumnMenuItem: false,
         enableContextMenu: false,
       ),
-      PlutoColumn(
+      TrinaColumn(
         title: l10n.date,
         field: 'date',
-        type: PlutoColumnType.date(format: 'MM/dd/yyyy HH:mm:ss'),
+        type: TrinaColumnType.date(format: 'MM/dd/yyyy HH:mm:ss'),
         readOnly: true,
         enableSorting: true,
         enableColumnDrag: false,
@@ -289,10 +289,10 @@ class OutputsScreenState extends ConsumerState<OutputsScreen>
         enableHideColumnMenuItem: false,
         enableContextMenu: false,
       ),
-      PlutoColumn(
+      TrinaColumn(
         title: l10n.duration,
         field: 'duration',
-        type: PlutoColumnType.number(),
+        type: TrinaColumnType.number(),
         readOnly: true,
         enableSorting: true,
         enableColumnDrag: false,
@@ -306,10 +306,10 @@ class OutputsScreenState extends ConsumerState<OutputsScreen>
           return duration.format(includeMillisecond: false);
         },
       ),
-      PlutoColumn(
+      TrinaColumn(
         title: l10n.status,
         field: 'status',
-        type: PlutoColumnType.text(),
+        type: TrinaColumnType.text(),
         readOnly: true,
         enableSorting: true,
         enableColumnDrag: false,
@@ -330,15 +330,15 @@ class OutputsScreenState extends ConsumerState<OutputsScreen>
         sorted.entries.map((e) {
           final int id = e.key;
           final output = outputs.items[id]!;
-          return PlutoRow(
+          return TrinaRow(
             checked: outputs.selected.contains(e.key),
             cells: {
-              'id': PlutoCell(value: e.key),
-              'info': PlutoCell(value: output),
-              'profile': PlutoCell(value: output.profile),
-              'date': PlutoCell(value: output.dateTime),
-              'duration': PlutoCell(value: output.duration.inSeconds),
-              'status': PlutoCell(value: output.info.taskStatus.name),
+              'id': TrinaCell(value: e.key),
+              'info': TrinaCell(value: output),
+              'profile': TrinaCell(value: output.profile),
+              'date': TrinaCell(value: output.dateTime),
+              'duration': TrinaCell(value: output.duration.inSeconds),
+              'status': TrinaCell(value: output.info.taskStatus.name),
             },
           );
         }),
@@ -347,7 +347,7 @@ class OutputsScreenState extends ConsumerState<OutputsScreen>
   }
 
   // Theme styling
-  PlutoGridConfiguration _plutoConfig(
+  TrinaGridConfiguration _trinaConfig(
     BuildContext context,
     ThemeMode themeMode,
   ) {
@@ -360,9 +360,9 @@ class OutputsScreenState extends ConsumerState<OutputsScreen>
                 .platformDispatcher
                 .platformBrightness
                 .isDark)) {
-      return PlutoGridConfiguration.dark(
+      return TrinaGridConfiguration.dark(
         enableMoveHorizontalInEditing: false,
-        style: PlutoGridStyleConfig.dark(
+        style: TrinaGridStyleConfig.dark(
           rowColor: Colors.transparent,
           activatedColor: theme.resources.cardStrokeColorDefaultSolid,
           activatedBorderColor: theme.accentColor.defaultBrushFor(
@@ -373,9 +373,9 @@ class OutputsScreenState extends ConsumerState<OutputsScreen>
         ),
       );
     }
-    return PlutoGridConfiguration(
+    return TrinaGridConfiguration(
       enableMoveHorizontalInEditing: false,
-      style: PlutoGridStyleConfig(
+      style: TrinaGridStyleConfig(
         rowColor: Colors.transparent,
         activatedColor: theme.resources.cardStrokeColorDefault,
         activatedBorderColor: theme.accentColor.defaultBrushFor(

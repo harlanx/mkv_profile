@@ -37,7 +37,7 @@ dependencies:
   package_info_plus: 8.3.1
   path: 1.9.1
   path_provider: 2.1.6
-  pluto_grid_plus: 8.4.14
+  trina_grid: ^2.4.0
   riverpod_annotation: ^4.0.7
   sqflite_common_ffi: ^2.3.6
   shimmer: 3.0.0

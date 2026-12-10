@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart' show Material;
 import 'package:fluent_ui/fluent_ui.dart';
 
-import 'package:pluto_grid_plus/pluto_grid_plus.dart';
+import 'package:trina_grid/trina_grid.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/app_data.dart';
@@ -18,15 +18,15 @@ class TasksScreen extends ConsumerStatefulWidget {
 class TasksScreenState extends ConsumerState<TasksScreen>
     with WidgetsBindingObserver {
   late final tasks = AppData.tasks;
-  late final PlutoGridStateManager _manager;
-  final List<PlutoColumn> _columns = [];
-  final List<PlutoRow> _rows = [];
+  late final TrinaGridStateManager _manager;
+  final List<TrinaColumn> _columns = [];
+  final List<TrinaRow> _rows = [];
 
   @override
   void initState() {
     super.initState();
     // Refer to https://github.com/bosskmk/pluto_grid/issues/283#issuecomment-944137222 and https://stackoverflow.com/a/68607804/15589545
-    // Pluto Grid has it's own state management so it's better
+    // Trina Grid has it's own state management so it's better
     // to make sure that it is fully built before accessing the manager
     // rather than accessing it after our widgets is built.
     Future.delayed(Duration.zero, () {
@@ -44,7 +44,7 @@ class TasksScreenState extends ConsumerState<TasksScreen>
   @override
   void didChangePlatformBrightness() {
     _manager.setConfiguration(
-      _plutoConfig(context, AppData.appSettings.themeMode),
+      _trinaConfig(context, AppData.appSettings.themeMode),
     );
     _manager.notifyListeners();
     super.didChangePlatformBrightness();
@@ -101,10 +101,10 @@ class TasksScreenState extends ConsumerState<TasksScreen>
       content: SizedBox.expand(
         child: Material(
           color: Colors.transparent,
-          child: PlutoGrid(
-            configuration: _plutoConfig(context, AppData.appSettings.themeMode),
+          child: TrinaGrid(
+            configuration: _trinaConfig(context, AppData.appSettings.themeMode),
             columns: _columns,
-            mode: PlutoGridMode.selectWithOneTap,
+            mode: TrinaGridMode.selectWithOneTap,
             rows: _rows,
             onLoaded: (event) {
               _manager = event.stateManager;
@@ -140,10 +140,10 @@ class TasksScreenState extends ConsumerState<TasksScreen>
     _manager.removeColumns(_manager.columns);
     // Column Headers
     _manager.insertColumns(0, [
-      PlutoColumn(
+      TrinaColumn(
         title: l10n.show,
         field: 'show',
-        type: PlutoColumnType.number(),
+        type: TrinaColumnType.number(),
         enableRowChecked: tasks.items.isNotEmpty,
         readOnly: true,
         enableSorting: false,
@@ -164,10 +164,10 @@ class TasksScreenState extends ConsumerState<TasksScreen>
           );
         },
       ),
-      PlutoColumn(
+      TrinaColumn(
         title: l10n.profile,
         field: 'profile',
-        type: PlutoColumnType.number(),
+        type: TrinaColumnType.number(),
         readOnly: true,
         enableSorting: false,
         enableColumnDrag: false,
@@ -187,11 +187,11 @@ class TasksScreenState extends ConsumerState<TasksScreen>
           );
         },
       ),
-      PlutoColumn(
+      TrinaColumn(
         title: l10n.progess,
         field: 'progress',
         width: 100,
-        type: PlutoColumnType.number(),
+        type: TrinaColumnType.number(),
         readOnly: true,
         enableSorting: false,
         enableColumnDrag: false,
@@ -227,13 +227,13 @@ class TasksScreenState extends ConsumerState<TasksScreen>
     _manager.appendRows(
       List.from(
         tasks.items.entries.map(
-          (e) => PlutoRow(
+          (e) => TrinaRow(
             // For when user come back from the page and restore selected states.
             checked: tasks.selected.contains(e.key),
             cells: {
-              'show': PlutoCell(value: e.key),
-              'profile': PlutoCell(value: e.key),
-              'progress': PlutoCell(value: e.key),
+              'show': TrinaCell(value: e.key),
+              'profile': TrinaCell(value: e.key),
+              'progress': TrinaCell(value: e.key),
             },
           ),
         ),
@@ -250,7 +250,7 @@ class TasksScreenState extends ConsumerState<TasksScreen>
   }
 
   // Theme styling
-  PlutoGridConfiguration _plutoConfig(
+  TrinaGridConfiguration _trinaConfig(
     BuildContext context,
     ThemeMode themeMode,
   ) {
@@ -263,9 +263,9 @@ class TasksScreenState extends ConsumerState<TasksScreen>
                 .platformDispatcher
                 .platformBrightness
                 .isDark)) {
-      return PlutoGridConfiguration.dark(
+      return TrinaGridConfiguration.dark(
         enableMoveHorizontalInEditing: false,
-        style: PlutoGridStyleConfig.dark(
+        style: TrinaGridStyleConfig.dark(
           rowColor: Colors.transparent,
           activatedColor: theme.resources.cardStrokeColorDefaultSolid,
           activatedBorderColor: theme.accentColor.defaultBrushFor(
@@ -276,9 +276,9 @@ class TasksScreenState extends ConsumerState<TasksScreen>
         ),
       );
     }
-    return PlutoGridConfiguration(
+    return TrinaGridConfiguration(
       enableMoveHorizontalInEditing: false,
-      style: PlutoGridStyleConfig(
+      style: TrinaGridStyleConfig(
         rowColor: Colors.transparent,
         activatedColor: theme.resources.cardStrokeColorDefault,
         activatedBorderColor: theme.accentColor.defaultBrushFor(

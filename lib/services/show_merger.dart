@@ -89,7 +89,7 @@ class ShowMerger {
         ]);
         // Update list
         tln.remove([selected.current.key]);
-        // Force notify table listeners (Because PlutoGrid has it's own state management)
+        // Force notify table listeners (Because TrinaGrid has it's own state management)
         AppData.taskStateKey.currentState?.fetchData();
         AppData.outputStateKey.currentState?.fetchData();
         await _debugProcessTask(tln);
@@ -138,7 +138,7 @@ class ShowMerger {
         ]);
         // Update list
         tln.remove([selected.current.key]);
-        // Force notify table listeners (Because PlutoGrid has it's own state management)
+        // Force notify table listeners (Because TrinaGrid has it's own state management)
         AppData.taskStateKey.currentState?.fetchData();
         AppData.outputStateKey.currentState?.fetchData();
         await _processTasks(tln);
