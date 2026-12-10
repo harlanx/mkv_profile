@@ -1,11 +1,11 @@
-import 'package:flutter/foundation.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-class PageNotifier extends ChangeNotifier {
-  int _current = 0;
-  int get current => _current;
+part 'page_notifier.g.dart';
 
-  void update(int index) {
-    _current = index;
-    notifyListeners();
-  }
+@Riverpod(keepAlive: true)
+class CurrentPage extends _$CurrentPage {
+  @override
+  int build() => 0;
+
+  void update(int index) => state = index;
 }

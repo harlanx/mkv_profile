@@ -1,6 +1,9 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:provider/provider.dart';
 import 'package:system_theme/system_theme.dart';
@@ -11,6 +14,12 @@ import 'package:flutter_acrylic/flutter_acrylic.dart';
 import '../data/app_data.dart';
 import '../screens/main_screen.dart';
 import '../utilities/utilities.dart';
+
+final _appRouter = GoRouter(
+  navigatorKey: AppData.mainNavigatorKey,
+  initialLocation: '/',
+  routes: [GoRoute(path: '/', builder: (context, state) => const MainScreen())],
+);
 
 void main() async {
   // flutter bindings
@@ -52,7 +61,7 @@ void main() async {
   if (kReleaseMode) {
     debugPrint = (String? message, {int? wrapWidth}) {};
   }
-  runApp(const MyApp());
+  runApp(const ProviderScope(child: MyApp()));
 }
 
 class MyApp extends StatefulWidget {
@@ -72,8 +81,9 @@ class _MyAppState extends State<MyApp>
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await Future.delayed(const Duration(milliseconds: 300), () async {
         await AppData.appSettings.setWindowEffect(
-            AppData.mainNavigatorKey.currentContext!,
-            AppData.appSettings.windowEffect);
+          AppData.mainNavigatorKey.currentContext!,
+          AppData.appSettings.windowEffect,
+        );
       });
     });
   }
@@ -95,8 +105,9 @@ class _MyAppState extends State<MyApp>
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await Future.delayed(const Duration(milliseconds: 150), () async {
         await AppData.appSettings.setWindowEffect(
-            AppData.mainNavigatorKey.currentContext!,
-            AppData.appSettings.windowEffect);
+          AppData.mainNavigatorKey.currentContext!,
+          AppData.appSettings.windowEffect,
+        );
       });
     });
 
@@ -136,36 +147,42 @@ class _MyAppState extends State<MyApp>
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider<PageNotifier>(
-          create: (context) => PageNotifier(),
-        ),
         ChangeNotifierProvider<ShowListNotifier>(
-            create: (_) => ShowListNotifier()),
+          create: (_) => ShowListNotifier(),
+        ),
         ChangeNotifierProvider<TaskListNotifier>.value(value: AppData.tasks),
         ChangeNotifierProvider<AppSettingsNotifier>.value(
-            value: AppData.appSettings),
+          value: AppData.appSettings,
+        ),
         ChangeNotifierProvider<OutputNotifier>.value(value: AppData.outputs),
         ChangeNotifierProvider<UserProfilesNotifier>.value(
-            value: AppData.profiles),
+          value: AppData.profiles,
+        ),
       ],
       builder: (context, _) {
         return SystemThemeBuilder(
           builder: (context, systemAccent) {
             AppData.appSettings.currentSystemAccent = systemAccent;
-            return Selector<AppSettingsNotifier,
-                Tuple4<AccentColor, ThemeMode, WindowsFluentEffect, Locale>>(
+            return Selector<
+              AppSettingsNotifier,
+              Tuple4<AccentColor, ThemeMode, WindowsFluentEffect, Locale>
+            >(
               selector: (p0, p1) => Tuple4(
-                  p1.accentColor, p1.themeMode, p1.windowEffect, p1.locale),
+                p1.accentColor,
+                p1.themeMode,
+                p1.windowEffect,
+                p1.locale,
+              ),
               builder: (context, value, child) {
                 final accentColor = value.item1;
                 final themeMode = value.item2;
                 final locale = value.item4;
 
-                return FluentApp(
+                return FluentApp.router(
                   //showPerformanceOverlay: true,
                   debugShowCheckedModeBanner: false,
                   title: AppData.appTitle,
-                  navigatorKey: AppData.mainNavigatorKey,
+                  routerConfig: _appRouter,
                   color: accentColor,
                   themeMode: themeMode,
                   theme: AppData.appSettings.lightTheme,
@@ -182,19 +199,18 @@ class _MyAppState extends State<MyApp>
                     ...AppLocalizations.localizationsDelegates,
                   ],
                   supportedLocales: const [
-                    ...AppLocalizations.supportedLocales
+                    ...AppLocalizations.supportedLocales,
                   ],
                   locale: locale,
                   localeResolutionCallback: (currentLocale, supportedLocales) {
-                    if (AppLocalizations.supportedLocales
-                        .contains(currentLocale)) {
+                    if (AppLocalizations.supportedLocales.contains(
+                      currentLocale,
+                    )) {
                       return currentLocale;
                     }
                     // Locale fallback
                     return const Locale('en');
                   },
-                  initialRoute: '/',
-                  home: const MainScreen(),
                 );
               },
             );

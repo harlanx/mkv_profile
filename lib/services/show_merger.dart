@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:collection';
+
 import 'package:flutter/foundation.dart';
 import 'package:fluent_ui/fluent_ui.dart' show showDialog;
 
@@ -10,6 +11,15 @@ import 'package:path/path.dart' as path;
 import '../data/app_data.dart';
 import '../models/models.dart';
 import '../utilities/utilities.dart';
+
+class _OutputInfoBuilder {
+  TaskStatus taskStatus = TaskStatus.canceled;
+  String outputPath = '';
+  String log = '';
+
+  OutputInfo build() =>
+      OutputInfo(taskStatus: taskStatus, outputPath: outputPath, log: log);
+}
 
 class ShowMerger {
   static CancelableCompleter? process;
@@ -35,8 +45,7 @@ class ShowMerger {
         context: AppData.mainNavigatorKey.currentContext!,
         builder: (context) => const ToolNotExistDialog(
           toolName: 'mkvmerge',
-          info:
-              'This app relies on mkvmerge to merge files or modify. Please configure the missing tool in Settings > Misc > mkvmerge then browse for the correct .exe file.',
+          info: 'This app relies on mkvmerge to merge files or modify. Please configure the missing tool in Settings > Misc > mkvmerge then browse for the correct .exe file.',
         ),
       );
     }
@@ -46,10 +55,9 @@ class ShowMerger {
   // ignore: unused_element
   static Future<void> _debugProcessTask(TaskListNotifier tln) async {
     // Create copy so we don't get concurrent modification error.
-    final selected = List<MapEntry<int, TaskNotifier>>.from(tln.items.entries
-            .where((e) => tln.selected.contains(e.key))
-            .toList())
-        .iterator;
+    final selected = List<MapEntry<int, TaskNotifier>>.from(
+      tln.items.entries.where((e) => tln.selected.contains(e.key)).toList(),
+    ).iterator;
     while (selected.moveNext()) {
       if (!tln.active) continue;
 
@@ -97,10 +105,9 @@ class ShowMerger {
 
   // Processing using recursion.
   static Future<void> _processTasks(TaskListNotifier tln) async {
-    final selected = List<MapEntry<int, TaskNotifier>>.from(tln.items.entries
-            .where((e) => tln.selected.contains(e.key))
-            .toList())
-        .iterator;
+    final selected = List<MapEntry<int, TaskNotifier>>.from(
+      tln.items.entries.where((e) => tln.selected.contains(e.key)).toList(),
+    ).iterator;
     while (selected.moveNext()) {
       if (!tln.active) continue;
 
@@ -151,22 +158,19 @@ class ShowMerger {
     TaskListNotifier tln,
     TaskNotifier tn,
   ) async {
-    late final result = OutputInfo(
-      taskStatus: TaskStatus.canceled,
-      outputPath: '',
-      log: '',
-    );
+    final result = _OutputInfoBuilder();
 
     if (!(await tn.show.directory.exists())) {
       result.taskStatus = TaskStatus.error;
       result.outputPath = tn.show.directory.path;
-      result.log =
-          'Source directory no longer exists. Cannot process non-existent files.';
-      return result;
+      result.log = 'Source directory no longer exists. Cannot process non-existent files.';
+      return result.build();
     }
 
-    final folder = path.join(tn.show.directory.parent.path,
-        tn.show.directory.parent.nameSafe(tn.show.title, '(d)', true));
+    final folder = path.join(
+      tn.show.directory.parent.path,
+      tn.show.directory.parent.nameSafe(tn.show.title, '(d)', true),
+    );
     result.outputPath = folder;
 
     final queue = ListQueue<Completer<void>>();
@@ -211,14 +215,15 @@ class ShowMerger {
           }
           if (tn.completed == tn.total) {
             // Process completed, fulfill the completer with the info
-            if (videoStatuses.values
-                .every((status) => status == TaskStatus.completed)) {
+            if (videoStatuses.values.every(
+              (status) => status == TaskStatus.completed,
+            )) {
               result.taskStatus = TaskStatus.completed;
             } else {
               result.taskStatus = TaskStatus.error;
             }
 
-            mainCompleter.complete(result);
+            mainCompleter.complete(result.build());
           }
         }),
       );
@@ -235,7 +240,7 @@ class ShowMerger {
     }
     // This is for when it is canceled
     if (!tln.active) {
-      mainCompleter.complete(result);
+      mainCompleter.complete(result.build());
     }
 
     return mainCompleter.future;
@@ -247,21 +252,18 @@ class ShowMerger {
     TaskListNotifier tln,
     TaskNotifier tn,
   ) async {
-    final result = OutputInfo(
-      taskStatus: TaskStatus.canceled,
-      outputPath: '',
-      log: '',
-    );
+    final result = _OutputInfoBuilder();
     if (!(await tn.show.directory.exists())) {
       result.taskStatus = TaskStatus.error;
       result.outputPath = tn.show.directory.path;
-      result.log =
-          'Source directory no longer exists. Cannot process non-existent files.';
-      return result;
+      result.log = 'Source directory no longer exists. Cannot process non-existent files.';
+      return result.build();
     }
 
-    final folder = path.join(tn.show.directory.parent.path,
-        tn.show.directory.parent.nameSafe(tn.show.title, '(d)', true));
+    final folder = path.join(
+      tn.show.directory.parent.path,
+      tn.show.directory.parent.nameSafe(tn.show.title, '(d)', true),
+    );
     result.outputPath = folder;
     final List<Video> videos = [];
     if (tn.show is Movie) {
@@ -280,7 +282,8 @@ class ShowMerger {
 
     Future<void> processBatch(List<Video> batch) async {
       debugPrint(
-          'Processing Batch Items: [${batch.map((e) => e.fileTitle).join(', ')}]');
+        'Processing Batch Items: [${batch.map((e) => e.fileTitle).join(', ')}]',
+      );
       videoPercents.clear();
       videoPercents.addAll({for (var v in batch) v.mainFile.path: 0.0});
       final List<Future<void>> processingTasks = [];
@@ -303,13 +306,14 @@ class ShowMerger {
       await Future.wait(processingTasks).then((value) {
         if (tn.completed == tn.total) {
           // Process completed, fulfill the completer with the info
-          if (videoStatuses.values
-              .every((status) => status == TaskStatus.completed)) {
+          if (videoStatuses.values.every(
+            (status) => status == TaskStatus.completed,
+          )) {
             result.taskStatus = TaskStatus.completed;
           } else {
             result.taskStatus = TaskStatus.error;
           }
-          mainCompleter.complete(result);
+          mainCompleter.complete(result.build());
         }
       });
     }
@@ -322,7 +326,7 @@ class ShowMerger {
 
     // This is for when it is canceled
     if (!tln.active) {
-      mainCompleter.complete(result);
+      mainCompleter.complete(result.build());
     }
 
     return mainCompleter.future;
@@ -334,14 +338,16 @@ class ShowMerger {
     String folder,
     TaskListNotifier tln,
     TaskNotifier tn,
-    OutputInfo result,
+    _OutputInfoBuilder result,
     Map<String, double> videoPercents,
     Map<String, TaskStatus> videoStatuses,
     Completer mainCompleter,
   ) async {
     videoStatuses.addAll({video.mainFile.path: TaskStatus.processing});
     final process = await Process.start(
-        AppData.appSettings.mkvMergePath, video.command(tn.show, folder));
+      AppData.appSettings.mkvMergePath,
+      video.command(tn.show, folder),
+    );
 
     // Verbose listener
     await for (String verbose in process.stdout.transform(utf8.decoder)) {
@@ -386,9 +392,9 @@ class ShowMerger {
 
     final progressText = RegExp(r'Progress: \d*\.?\d*%');
     if (progressText.hasMatch(verbose)) {
-      percent = double.parse(progressText
-          .firstMatch(verbose)![0]!
-          .replaceAll(RegExp('[^0-9]'), ''));
+      percent = double.parse(
+        progressText.firstMatch(verbose)![0]!.replaceAll(RegExp('[^0-9]'), ''),
+      );
     }
     return percent;
   }

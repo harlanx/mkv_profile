@@ -1,82 +1,41 @@
-enum TaskStatus {
-  processing,
-  completed,
-  canceled,
-  error;
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'output_basic.freezed.dart';
+part 'output_basic.g.dart';
+
+enum TaskStatus { processing, completed, canceled, error }
+
+DateTime _dateTimeFromJson(int value) =>
+    DateTime.fromMillisecondsSinceEpoch(value);
+int _dateTimeToJson(DateTime value) => value.millisecondsSinceEpoch;
+Duration _durationFromJson(int value) => Duration(seconds: value);
+int _durationToJson(Duration value) => value.inSeconds;
+
+@freezed
+abstract class OutputInfo with _$OutputInfo {
+  const factory OutputInfo({
+    required TaskStatus taskStatus,
+    required String outputPath,
+    @JsonKey(name: 'info') required String log,
+  }) = _OutputInfo;
+
+  factory OutputInfo.fromJson(Map<String, dynamic> json) =>
+      _$OutputInfoFromJson(json);
 }
 
-class OutputInfo {
-  OutputInfo({
-    required this.taskStatus,
-    required this.outputPath,
-    required this.log,
-  });
+@freezed
+abstract class OutputBasic with _$OutputBasic {
+  const factory OutputBasic({
+    required String title,
+    required String path,
+    required String profile,
+    required OutputInfo info,
+    @JsonKey(fromJson: _dateTimeFromJson, toJson: _dateTimeToJson)
+    required DateTime dateTime,
+    @JsonKey(fromJson: _durationFromJson, toJson: _durationToJson)
+    required Duration duration,
+  }) = _OutputBasic;
 
-  TaskStatus taskStatus;
-  String outputPath;
-  String log;
-
-  factory OutputInfo.fromJson(Map<String, dynamic> json) {
-    return OutputInfo(
-      taskStatus: TaskStatus.values.byName(json['taskStatus']),
-      outputPath: json['outputPath'],
-      log: json['info'],
-    );
-  }
-
-  Map<String, dynamic> toJson() => {
-        'taskStatus': taskStatus.name,
-        'outputPath': outputPath,
-        'info': log,
-      };
-
-  OutputInfo copyWith({
-    TaskStatus? taskStatus,
-    String? outputPath,
-    String? log,
-  }) {
-    return OutputInfo(
-      taskStatus: taskStatus ?? this.taskStatus,
-      outputPath: outputPath ?? this.outputPath,
-      log: log ?? this.log,
-    );
-  }
-}
-
-class OutputBasic {
-  OutputBasic({
-    required this.title,
-    required this.path,
-    required this.profile,
-    required this.info,
-    required this.dateTime,
-    required this.duration,
-  });
-
-  final String title;
-  final String path;
-  final String profile;
-  final OutputInfo info;
-  final DateTime dateTime;
-  final Duration duration;
-
-  factory OutputBasic.fromJson(Map<String, dynamic> json) {
-    return OutputBasic(
-      title: json['title'],
-      path: json['path'],
-      profile: json['profile'] as String,
-      info: OutputInfo.fromJson(json['info']),
-      dateTime: DateTime.fromMillisecondsSinceEpoch(json['dateTime']),
-      duration: Duration(seconds: json['duration']),
-    );
-  }
-
-  Map<String, dynamic> toJson() => {
-        'title': title,
-        'path': path,
-        'profile': profile,
-        'info': info,
-        'dateTime': dateTime.millisecondsSinceEpoch,
-        'duration': duration.inSeconds,
-      };
+  factory OutputBasic.fromJson(Map<String, dynamic> json) =>
+      _$OutputBasicFromJson(json);
 }

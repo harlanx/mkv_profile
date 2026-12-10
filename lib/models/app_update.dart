@@ -1,17 +1,15 @@
-class AppUpdate {
-  AppUpdate({
-    required this.isOutdated,
-    required this.info,
-    required this.isModifiersOutdated,
-    required this.modifiersInfo,
-    required this.isPatternsOutdated,
-    required this.patternsInfo,
-  });
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-  final bool isOutdated;
-  final Map<String, dynamic> info;
-  final bool isModifiersOutdated;
-  final String modifiersInfo;
-  final bool isPatternsOutdated;
-  final String patternsInfo;
+part 'app_update.freezed.dart';
+
+@freezed
+abstract class AppUpdate with _$AppUpdate {
+  const factory AppUpdate({
+    required bool isOutdated,
+    required Map<String, dynamic> info,
+    required bool isModifiersOutdated,
+    required String modifiersInfo,
+    required bool isPatternsOutdated,
+    required String patternsInfo,
+  }) = _AppUpdate;
 }

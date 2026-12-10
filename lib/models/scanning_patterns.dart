@@ -1,35 +1,15 @@
-class ScanningPatterns {
-  ScanningPatterns({
-    required this.season,
-    required this.episode,
-  });
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-  String season;
-  String episode;
+part 'scanning_patterns.freezed.dart';
+part 'scanning_patterns.g.dart';
 
-  ScanningPatterns copyWith({
-    String? season,
-    String? episode,
-    bool? caseSensitive,
-  }) =>
-      ScanningPatterns(
-        season: season ?? this.season,
-        episode: episode ?? this.episode,
-      );
-
-  void update({String? season, String? episode}) {
-    this.season = season ?? this.season;
-    this.episode = episode ?? this.episode;
-  }
-
-  Map<String, dynamic> toJson() => {
-        'season': season,
-        'episode': episode,
-      };
+@freezed
+abstract class ScanningPatterns with _$ScanningPatterns {
+  const factory ScanningPatterns({
+    required String season,
+    required String episode,
+  }) = _ScanningPatterns;
 
   factory ScanningPatterns.fromJson(Map<String, dynamic> json) =>
-      ScanningPatterns(
-        season: json['season'],
-        episode: json['episode'],
-      );
+      _$ScanningPatternsFromJson(json);
 }

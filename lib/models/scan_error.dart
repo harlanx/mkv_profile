@@ -1,9 +1,8 @@
-class ScanError implements Exception {
-  ScanError(
-    this.reason,
-    this.path,
-  );
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-  String reason;
-  String path;
+part 'scan_error.freezed.dart';
+
+@freezed
+abstract class ScanError with _$ScanError implements Exception {
+  const factory ScanError(String reason, String path) = _ScanError;
 }

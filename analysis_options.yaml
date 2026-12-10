@@ -42,6 +42,8 @@ linter:
     unawaited_futures: true
 
 analyzer:
+  plugins:
+    - riverpod_lint
   errors:
     todo: info
   exclude:
