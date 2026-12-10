@@ -158,7 +158,7 @@ otherwise if empty, will return  `Tom Clancy's Jack Ryan - S01E01`
     - NOTE: This option is only available for added (non-embedded) attachments.
 
 ## Detection of Movies or Series
-This app assumes folders with single video file as movie, for folders that contains multiple videos — will be detected as series. If detected as series, file names will be used to assume and detect any indication the Season and Episode numbers.
+Folders with multiple video files are treated as series. A folder with one video is treated as a movie unless its folder or filename contains an explicit season or episode marker. Season and episode numbers are detected from names such as `Show S01E02`, `Show 1x02`, `Season 1/Episode 2`, and `Show Episode 02`. A series without a detected season is assigned to Season 1. Unlabeled numbers such as years, resolutions, and bitrates are not used as episode numbers.
 
 ## Supported Formats
 **Video:** [avi, mov, mp4, mpeg, mpg, m4v, mkv]

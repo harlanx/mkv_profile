@@ -153,66 +153,39 @@ class FileGrouper {
   }
 
   static Future<int?> _fetchSeason(String text) async {
-    int? result;
-    // Extract the season string
-    final seasonPattern = RegExp(
-      AppData.appSettings.scanningPatterns.season,
+    // Match explicit season labels; arbitrary numbers may be years or video specs.
+    final match = RegExp(
+      r'\b(?:season|s)[ ._-]?(\d{1,3})(?=\b|e)',
       caseSensitive: false,
-    );
-    final seasonMatch = seasonPattern.stringMatch(text);
-    if (seasonMatch != null) {
-      // Extract the season number
-      final numberPattern = RegExp(r'\d+', caseSensitive: false);
-      final numberMatch = numberPattern.stringMatch(seasonMatch);
-      if (numberMatch != null) {
-        // Parse season number string to int
-        result = int.parse(numberMatch);
-      }
-    }
-    return result;
+    ).firstMatch(text);
+    return match == null ? null : int.tryParse(match.group(1)!);
   }
 
   static Future<int?> _fetchEpisode(String text) async {
-    int? result;
-    // Extract the episode string
-    // TODO: Test this.
-    // TODO: Add when folder title is changed it will also change the video titles
-    final episodePattern = RegExp(
-      AppData.appSettings.scanningPatterns.episode,
-      caseSensitive: false,
-    );
-    final episodeMatch = episodePattern.stringMatch(text);
-    if (episodeMatch != null) {
-      // Extract the episode number
-      final numberPattern = RegExp(r'\d+', caseSensitive: false);
-      final numberMatch = numberPattern.stringMatch(episodeMatch);
-      if (numberMatch != null) {
-        // Parse episode number string to int
-        result = int.parse(numberMatch);
-      }
+    final patterns = <RegExp>[
+      RegExp(r'\bS\d{1,3}\s*E\s*(\d{1,4})\b', caseSensitive: false),
+      RegExp(r'\b\d{1,3}\s*[xX]\s*(\d{1,4})\b'),
+      RegExp(r'\bE\s*(\d{1,4})\b', caseSensitive: false),
+      RegExp(r'\b(?:episode|ep)\s*[._ -]?(\d{1,4})\b', caseSensitive: false),
+    ];
+    for (final pattern in patterns) {
+      final match = pattern.firstMatch(text);
+      if (match != null) return int.tryParse(match.group(1)!);
     }
-    return result;
+    return null;
   }
 
   static Future<bool> _isMovie(PathData pathData) async {
-    final Set<int> seasonNumbers = {};
-    final Set<int> episodeNumbers = {};
-
+    if (pathData.videos.length > 1) return false;
     for (var dir in pathData.directories) {
-      final season = await _fetchSeason(dir.name);
-      if (season != null) {
-        seasonNumbers.add(season);
-      }
+      if (await _fetchSeason(dir.name) != null) return false;
     }
-
     for (var vid in pathData.videos) {
       final season = await _fetchSeason(vid.title);
       final episode = await _fetchEpisode(vid.title);
-      if (season != null) seasonNumbers.add(season);
-      if (episode != null) episodeNumbers.add(episode);
+      if (season != null || episode != null) return false;
     }
-
-    return seasonNumbers.isEmpty && episodeNumbers.isEmpty;
+    return true;
   }
 
   static Future<List<AddedTrack>> _fetchAudios(List<File> relatedFiles) async {

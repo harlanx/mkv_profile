@@ -43,10 +43,9 @@ class AppSettingsNotifier extends ChangeNotifier {
         mkvMergePath =
             '${AppData.exeDir.path}\\data\\flutter_assets\\assets\\mkvmerge\\mkvmerge.exe',
         scanningPatterns = ScanningPatterns(
-          season:
-              r'\bSeason.\d+|Season \d+|Season.\d|Season\d|S.\d+|S \d+|S.\d|S\d\b',
+          season: r'\b(?:Season|S)[ ._-]?\d{1,3}(?=\b|e)',
           episode:
-              r'\b(?!0)\d{1}\b|\b\d{2}\b|(?<!\.\d{4})Episode\s*\d+|E\s*\d+|(?<=Season\s|S\s)-?',
+              r'\bS\d{1,3}\s*E\s*\d{1,4}\b|\b\d{1,3}x\d{1,4}\b|\bE\s*\d{1,4}\b|\b(?:Episode|Ep)[ ._-]?\d{1,4}\b',
         );
 
   int recursiveLimit;

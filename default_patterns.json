@@ -1,4 +1,4 @@
 {
-    "season": "Season.\\d+|\\bS.\\d+|Season \\d+|\\bS \\d+",
-    "episode": "\\b(?!0)\\d{1}\\b|\\b\\d{2}\\b|(?<!\\.\\d{4})Episode\\s*\\d+|E\\s*\\d+|(?<=Season\\s|S\\s)-?"
+    "season": "\\b(?:Season|S)[ ._-]?\\d{1,3}(?=\\b|e)",
+    "episode": "\\bS\\d{1,3}\\s*E\\s*\\d{1,4}\\b|\\b\\d{1,3}x\\d{1,4}\\b|\\bE\\s*\\d{1,4}\\b|\\b(?:Episode|Ep)[ ._-]?\\d{1,4}\\b"
 }
