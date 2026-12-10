@@ -1,97 +1,109 @@
 name: Build installer artifacts
-on: 
-    workflow_dispatch:
+
+on:
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-    build_and_upload_artifact:
-        name: Build and Upload Artifact for Windows
-        runs-on: windows-latest
-        steps:
-            - uses: actions/checkout@v4
+  build_and_upload_artifact:
+    name: Build and upload Windows artifacts
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
 
-            - name: Prepare folders
-              run: |
-                mkdir keys
+      - name: Get app version from pubspec.yaml
+        shell: pwsh
+        run: |
+          $versionLine = (Select-String -Path pubspec.yaml -Pattern '^version:' | Select-Object -First 1).Line
+          if (-not $versionLine) {
+            throw 'Could not find the app version in pubspec.yaml.'
+          }
+          $fullVersion = ($versionLine -replace '^version:\s*', '').Trim().Trim("'").Trim('"')
+          $displayVersion = ($fullVersion -split '\+')[0]
+          "APP_VERSION=$displayVersion" >> $env:GITHUB_ENV
 
-            - name: Setup secret keys
-              shell: bash
-              run: |
-                echo ${{ secrets.CERTIFICATE }} | base64 --decode > keys/CERTIFICATE.pfx
+      - name: Check app version
+        run: Write-Output $env:APP_VERSION
 
-            - name: Get app version from pubspec.yaml
-              run: |
-                choco install yq
-                $full_version=(yq -r .version pubspec.yaml)
-                $display_version = $full_version -split '\+' | Select-Object -First 1
-                echo "APP_VERSION=$display_version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
 
-            - name: Check fetched app version
-              run: |
-                echo "${{ env.APP_VERSION }}"
+      - name: Check Flutter version
+        run: flutter --version
 
-            - uses: subosito/flutter-action@v2
-            - name: Check Flutter version
-              run: flutter --version
-            - name: Enable windows build
-              run: flutter config --enable-windows-desktop
-            - name: Create release build
-              run: flutter build windows --release --obfuscate --split-debug-info=build/windows/runner/Outputs/symbols
+      - name: Enable Windows build
+        run: flutter config --enable-windows-desktop
 
-            # We already called build so we skip it in msix to reduce work for the runner
-            # MSVC++ Redistributables are pre-included in msix
-            - name: Create msix installer
-              run: |
-                dart run msix:create `
-                --build-windows=false `
-                --certificate-password=${{ secrets.CERTIFICATE_PASSWORD }} `
-                --certificate-path=${{ github.workspace }}/keys/CERTIFICATE.pfx `
-                --output-path=build/windows/runner/Outputs `
-                --output-name=mkv_profile-${{env.APP_VERSION}}-windows
+      - name: Install packages
+        run: flutter pub get --enforce-lockfile
 
-            - name: Check and install MSVCRedist
-              run: |
-                $dlls = @(
-                  "msvcp140.dll",
-                  "vcruntime140.dll",
-                  "vcruntime140_1.dll"
-                )
-            
-                $missingFiles = $dlls | Where-Object { -not (Test-Path "C:\Windows\System32\$_") }
-            
-                if ($missingFiles.Count -gt 0) {
-                  Write-Output "One or more required DLLs are missing. Installing Latest MSVCRedist"
-                  choco install -y vcredist140
-                } else {
-                  Write-Output "All required DLLs are already present."
-                }
-            - name: Include MSVC++ redistributables
-              run: |
-                $destination="build/windows/x64/runner/Release"
-                Copy-Item -Path "c:\windows\system32\msvcp140.dll" -Destination $destination
-                Copy-Item -Path "c:\windows\system32\vcruntime140.dll" -Destination $destination
-                Copy-Item -Path "c:\windows\system32\vcruntime140_1.dll" -Destination $destination
+      - name: Create release build
+        run: flutter build windows --release --obfuscate --split-debug-info=build/windows/runner/Outputs/symbols
 
-            - name: Create portable zip
-              run: |
-                $outputPath = "build/windows/runner/Outputs/mkv_profile-${{ env.APP_VERSION }}-windows.zip"
-                Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath $outputPath
+      - name: Prepare signing certificate
+        env:
+          CERTIFICATE: ${{ secrets.CERTIFICATE }}
+        shell: pwsh
+        run: |
+          if (-not $env:CERTIFICATE) {
+            throw 'The CERTIFICATE repository secret is not configured.'
+          }
+          $certificatePath = Join-Path $env:RUNNER_TEMP 'CERTIFICATE.pfx'
+          [IO.File]::WriteAllBytes($certificatePath, [Convert]::FromBase64String($env:CERTIFICATE))
+          "CERTIFICATE_PATH=$certificatePath" >> $env:GITHUB_ENV
 
-            - name: Create exe setup installer
-              run: |
-                "%ProgramFiles(x86)%\Inno Setup 6\iscc.exe" ^
-                /DMyAppVersion="${{ env.APP_VERSION }}" ^
-                "inno_setup.iss"
-              shell: cmd
+      # The MSIX package includes the MSVC++ redistributables.
+      - name: Create MSIX installer
+        env:
+          CERTIFICATE_PASSWORD: ${{ secrets.CERTIFICATE_PASSWORD }}
+        run: >-
+          dart run msix:create --build-windows=false
+          "--certificate-password=$env:CERTIFICATE_PASSWORD"
+          "--certificate-path=$env:CERTIFICATE_PATH"
+          --output-path=build/windows/runner/Outputs
+          "--output-name=mkv_profile-$env:APP_VERSION-windows"
 
-            - name: Upload Artifact
-              uses: actions/upload-artifact@v4
-              with:
-                name: build-v${{ env.APP_VERSION }}
-                retention-days: 30
-                path: |
-                  build/windows/runner/Outputs/mkv_profile-${{ env.APP_VERSION }}-windows.zip
-                  build/windows/runner/Outputs/mkv_profile-${{ env.APP_VERSION }}-setup-windows.exe
-                  build/windows/runner/Outputs/mkv_profile-${{ env.APP_VERSION }}-windows.msix
+      - name: Check and install MSVC++ redistributable
+        shell: pwsh
+        run: |
+          $dlls = @('msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')
+          $missingFiles = $dlls | Where-Object { -not (Test-Path "C:\Windows\System32\$_") }
+
+          if ($missingFiles) {
+            Write-Output 'Installing the latest MSVC++ redistributable.'
+            choco install -y vcredist140
+          }
+
+      - name: Include MSVC++ redistributables
+        shell: pwsh
+        run: |
+          $destination = 'build/windows/x64/runner/Release'
+          Copy-Item -Path 'C:\Windows\System32\msvcp140.dll' -Destination $destination
+          Copy-Item -Path 'C:\Windows\System32\vcruntime140.dll' -Destination $destination
+          Copy-Item -Path 'C:\Windows\System32\vcruntime140_1.dll' -Destination $destination
+
+      - name: Create portable ZIP
+        shell: pwsh
+        run: |
+          $outputPath = "build/windows/runner/Outputs/mkv_profile-$env:APP_VERSION-windows.zip"
+          Compress-Archive -Path 'build/windows/x64/runner/Release/*' -DestinationPath $outputPath
+
+      - name: Create EXE setup installer
+        shell: cmd
+        run: |
+          "%ProgramFiles(x86)%\Inno Setup 6\iscc.exe" /DMyAppVersion="%APP_VERSION%" "inno_setup.iss"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-v${{ env.APP_VERSION }}
+          retention-days: 30
+          path: |
+            build/windows/runner/Outputs/mkv_profile-${{ env.APP_VERSION }}-windows.zip
+            build/windows/runner/Outputs/mkv_profile-${{ env.APP_VERSION }}-setup-windows.exe
+            build/windows/runner/Outputs/mkv_profile-${{ env.APP_VERSION }}-windows.msix
