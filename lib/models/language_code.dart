@@ -10,9 +10,11 @@ import '../utilities/utilities.dart';
 part 'language_code.freezed.dart';
 
 enum MatchingAlgorithm {
-  jaroWrinkler('Jaro Wrinkler'),
+  jaroWrinkler('Jaro-Winkler'),
   levenshtein('Levenshtein'),
-  nGram('n-Gram');
+  nGram('Character n-gram'),
+  damerauLevenshtein('Damerau-Levenshtein'),
+  tokenDice('Token overlap');
 
   const MatchingAlgorithm(this.value);
   final String value;
@@ -61,138 +63,111 @@ class LanguageCodes {
     return result;
   }
 
-  /// Identify the LanguageCode by text using various similarty algoritms: </br>
-  /// 1 = Jaro-Wrinkler Distance </br>
-  /// 2 = Levenshtein Distance </br>
-  /// 3 = nGram Cosine Similarity
+  /// Identify a language in a media filename/title. Exact normalized name/code
+  /// matches win first; the selected algorithm is then used to rank fuzzy
+  /// matches across likely title tokens and language names/codes.
   Future<LanguageCode> identifyByText(
     String text, {
     MatchingAlgorithm algo = MatchingAlgorithm.jaroWrinkler,
   }) async {
-    LanguageCode? result;
-    // Match using exact strings
-    final delimiters = RegExp('[${RegExp.escape(r'-.[](){}')}]');
-    var texts = text.split(delimiters);
-    texts = texts.where((t) => t.isNotEmpty).map((e) => e.trim()).toList();
-    // Exact string matching
-    for (var text in texts) {
-      for (var language in _items) {
-        if (text == language.cleanName ||
-            text == language.iso6393 ||
-            text == language.iso6392 ||
-            text == language.iso6391) {
-          result ??= language;
-          break;
+    final normalizedTitle = _normalize(text);
+    if (normalizedTitle.isEmpty) return defaultCode;
+
+    final titleWords = normalizedTitle.split(' ');
+    final candidates = <String>{normalizedTitle};
+    // Language names are usually one to three words embedded in release titles.
+    // Compare short windows so codec/release tags do not drown out the name.
+    for (var width = 1; width <= math.min(4, titleWords.length); width++) {
+      for (var start = 0; start + width <= titleWords.length; start++) {
+        candidates.add(titleWords.skip(start).take(width).join(' '));
+      }
+    }
+
+    // Prefer an explicit language name anywhere in the title over a coincidental
+    // short ISO code inside a release word.
+    for (final candidate in candidates) {
+      for (final language in _items) {
+        for (final alias in _nameAliases(language)) {
+          if (candidate == alias) return language;
+        }
+      }
+    }
+    for (final candidate in candidates) {
+      for (final language in _items) {
+        for (final alias in _codeAliases(language)) {
+          if (candidate == alias) return language;
         }
       }
     }
 
-    // Fallback matching method using text matching algorithms
-    if (result == null) {
-      LanguageCode? algoMatch;
-      for (var text in texts) {
-        switch (algo) {
-          case MatchingAlgorithm.jaroWrinkler:
-            algoMatch = await _levenshteinMatch(text);
-          case MatchingAlgorithm.levenshtein:
-            algoMatch = await _jaroWinklerMatch(text);
-          case MatchingAlgorithm.nGram:
-            algoMatch = await _bigramCosineMatch(text);
+    LanguageCode? best;
+    var bestScore = 0.0;
+    for (final candidate in candidates) {
+      // Ignore punctuation-only/very short title fragments for fuzzy matching.
+      if (candidate.length < 3) continue;
+      for (final language in _items) {
+        var score = 0.0;
+        for (final alias in _aliases(language)) {
+          if (alias.length < 3) continue;
+          final nextScore = switch (algo) {
+            MatchingAlgorithm.jaroWrinkler => Similarity.jaroWinklerSync(
+              candidate,
+              alias,
+            ),
+            MatchingAlgorithm.levenshtein => Similarity.normalizedLevenshtein(
+              candidate,
+              alias,
+            ),
+            MatchingAlgorithm.nGram => Similarity.nGramCosineSync(
+              candidate,
+              alias,
+            ),
+            MatchingAlgorithm.damerauLevenshtein =>
+              Similarity.normalizedDamerauLevenshtein(candidate, alias),
+            MatchingAlgorithm.tokenDice => Similarity.tokenDice(
+              candidate,
+              alias,
+            ),
+          };
+          score = math.max(score, nextScore);
         }
-        if (algoMatch != null) {
-          result = algoMatch;
-          break;
+        if (score > bestScore) {
+          best = language;
+          bestScore = score;
         }
       }
     }
-    return result ?? defaultCode;
+    // A low-confidence nearest neighbor is more likely to be a false language
+    // tag than useful information, so leave it undetermined.
+    return bestScore >= 0.72 ? best! : defaultCode;
   }
 
-  Future<LanguageCode?> _jaroWinklerMatch(String input) async {
-    LanguageCode? bestMatch;
-    var highestScore = 0.0;
-    for (var code in _items) {
-      final nameScore = await Similarity.jaroWinkler(
-        input,
-        code.cleanName.replaceAll(RegExp(r'\s?\([^)]*\)'), '').trim(),
-      );
-      final iso6393Score = await Similarity.jaroWinkler(input, code.iso6393);
-      final iso6392Score = code.iso6392 != null
-          ? await Similarity.jaroWinkler(input, code.iso6392!)
-          : 0.0;
-      final iso6391Score = code.iso6391 != null
-          ? await Similarity.jaroWinkler(input, code.iso6391!)
-          : 0.0;
-
-      final score =
-          (nameScore + iso6393Score + iso6392Score + iso6391Score) / 4;
-
-      if (score > highestScore) {
-        bestMatch = code;
-        highestScore = score;
-      }
-    }
-
-    return bestMatch;
+  Iterable<String> _aliases(LanguageCode language) sync* {
+    yield* _nameAliases(language);
+    yield* _codeAliases(language);
   }
 
-  Future<LanguageCode?> _levenshteinMatch(String input) async {
-    LanguageCode? closestMatch;
-    var minDistance = double.infinity;
-    for (var code in _items) {
-      final nameDistance = await Similarity.levenshtein(
-        input,
-        code.cleanName.replaceAll(RegExp(r'\s?\([^)]*\)'), '').trim(),
-      );
-      final iso6393Distance = await Similarity.levenshtein(input, code.iso6393);
-      final iso6392Distance = code.iso6392 != null
-          ? await Similarity.levenshtein(input, code.iso6392!)
-          : double.infinity;
-      final iso6391Distance = code.iso6391 != null
-          ? await Similarity.levenshtein(input, code.iso6391!)
-          : double.infinity;
-      final distance = [
-        nameDistance,
-        iso6393Distance,
-        iso6392Distance,
-        iso6391Distance,
-      ].reduce(math.min);
-      if (distance < minDistance) {
-        minDistance = distance.toDouble();
-        closestMatch = code;
-      }
-    }
-    return minDistance < double.infinity ? closestMatch : null;
+  Iterable<String> _nameAliases(LanguageCode language) sync* {
+    yield _normalize(language.cleanName);
+    final withoutQualifier = language.cleanName.replaceAll(
+      RegExp(r'\s?\([^)]*\)'),
+      '',
+    );
+    yield _normalize(withoutQualifier);
   }
 
-  Future<LanguageCode?> _bigramCosineMatch(String input) async {
-    LanguageCode? bestMatch;
-    var highestScore = 0.0;
-
-    for (var code in _items) {
-      final nameScore = await Similarity.nGramCosine(
-        input,
-        code.cleanName.replaceAll(RegExp(r'\s?\([^)]*\)'), '').trim(),
-      );
-      final iso6393Score = await Similarity.nGramCosine(input, code.iso6393);
-      final iso6392Score = code.iso6392 != null
-          ? await Similarity.nGramCosine(input, code.iso6392!)
-          : 0.0;
-      final iso6391Score = code.iso6391 != null
-          ? await Similarity.nGramCosine(input, code.iso6391!)
-          : 0.0;
-
-      final score =
-          (nameScore + iso6393Score + iso6392Score + iso6391Score) / 4;
-
-      if (score > highestScore) {
-        bestMatch = code;
-        highestScore = score;
-      }
-    }
-
-    return bestMatch;
+  Iterable<String> _codeAliases(LanguageCode language) sync* {
+    yield _normalize(language.iso6393);
+    if (language.iso6392 != null) yield _normalize(language.iso6392!);
+    if (language.iso6391 != null) yield _normalize(language.iso6391!);
   }
+
+  String _normalize(String value) =>
+      removeDiacritics(value)
+          .toLowerCase()
+          .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+          .trim()
+          .replaceAll(RegExp(r'\s+'), ' ');
 }
 
 @freezed
