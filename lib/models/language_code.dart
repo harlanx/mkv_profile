@@ -1,9 +1,13 @@
 import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 
 import 'package:diacritic/diacritic.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../utilities/utilities.dart';
+
+part 'language_code.freezed.dart';
 
 enum MatchingAlgorithm {
   jaroWrinkler('Jaro Wrinkler'),
@@ -20,10 +24,12 @@ class LanguageCodes {
 
   Future<void> load() async {
     // Data from mkvmerge using --list-languages then parsed and encoded into json.
-    final rawJson =
-        await rootBundle.loadString('assets/json/Language_Code_Min.json');
+    final rawJson = await rootBundle.loadString(
+      'assets/json/Language_Code_Min.json',
+    );
     final codes = Set<LanguageCode>.from(
-        (jsonDecode(rawJson) as Iterable).map((e) => LanguageCode.fromMap(e)));
+      (jsonDecode(rawJson) as Iterable).map((e) => LanguageCode.fromMap(e)),
+    );
     _items = codes;
   }
 
@@ -107,7 +113,9 @@ class LanguageCodes {
     var highestScore = 0.0;
     for (var code in _items) {
       final nameScore = await Similarity.jaroWinkler(
-          input, code.cleanName.replaceAll(RegExp(r'\s?\([^)]*\)'), '').trim());
+        input,
+        code.cleanName.replaceAll(RegExp(r'\s?\([^)]*\)'), '').trim(),
+      );
       final iso6393Score = await Similarity.jaroWinkler(input, code.iso6393);
       final iso6392Score = code.iso6392 != null
           ? await Similarity.jaroWinkler(input, code.iso6392!)
@@ -133,7 +141,9 @@ class LanguageCodes {
     var minDistance = double.infinity;
     for (var code in _items) {
       final nameDistance = await Similarity.levenshtein(
-          input, code.cleanName.replaceAll(RegExp(r'\s?\([^)]*\)'), '').trim());
+        input,
+        code.cleanName.replaceAll(RegExp(r'\s?\([^)]*\)'), '').trim(),
+      );
       final iso6393Distance = await Similarity.levenshtein(input, code.iso6393);
       final iso6392Distance = code.iso6392 != null
           ? await Similarity.levenshtein(input, code.iso6392!)
@@ -145,7 +155,7 @@ class LanguageCodes {
         nameDistance,
         iso6393Distance,
         iso6392Distance,
-        iso6391Distance
+        iso6391Distance,
       ].reduce(math.min);
       if (distance < minDistance) {
         minDistance = distance.toDouble();
@@ -185,19 +195,18 @@ class LanguageCodes {
   }
 }
 
-class LanguageCode {
-  final String name;
-  final String cleanName;
-  String iso6393;
-  String? iso6392;
-  String? iso6391;
+@freezed
+abstract class LanguageCode with _$LanguageCode {
+  const factory LanguageCode({
+    required String name,
+    required String iso6393,
+    String? iso6392,
+    String? iso6391,
+  }) = _LanguageCode;
 
-  LanguageCode({
-    required this.name,
-    required this.iso6393,
-    this.iso6392,
-    this.iso6391,
-  }) : cleanName = removeDiacritics(name);
+  const LanguageCode._();
+
+  String get cleanName => removeDiacritics(name);
 
   bool get warn => iso6392 == null;
 

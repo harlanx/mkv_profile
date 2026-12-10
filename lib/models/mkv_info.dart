@@ -1,124 +1,109 @@
 import 'dart:convert';
 
-class MkvInfo {
-  MkvInfo({
-    required this.fileName,
-    required this.videoInfo,
-    required this.audioInfo,
-    required this.textInfo,
-    required this.attachmentInfo,
-  });
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-  final String fileName;
-  final List<MkvTrackInfo> videoInfo;
-  final List<MkvTrackInfo> audioInfo;
-  final List<MkvTrackInfo> textInfo;
-  final List<MkvAttachmentInfo> attachmentInfo;
+part 'mkv_info.freezed.dart';
+
+@freezed
+abstract class MkvInfo with _$MkvInfo {
+  const factory MkvInfo({
+    required String fileName,
+    required List<MkvTrackInfo> videoInfo,
+    required List<MkvTrackInfo> audioInfo,
+    required List<MkvTrackInfo> textInfo,
+    required List<MkvAttachmentInfo> attachmentInfo,
+  }) = _MkvInfo;
 
   factory MkvInfo.fromJson(String str) {
-    final cleanSource = preprocessJsonString(str, 16);
-    final Map<String, dynamic> json = jsonDecode(cleanSource);
-    final List tracks = json['tracks'];
-    final List attachments = json['attachments'];
+    final Map<String, dynamic> json =
+        jsonDecode(MkvInfo.preprocessJsonString(str, 16));
+    final tracks = json['tracks'] as List;
+    final attachments = json['attachments'] as List;
+
     return MkvInfo(
-      fileName: json['file_name'],
-      videoInfo: List.from(tracks
+      fileName: json['file_name'] as String,
+      videoInfo: tracks
           .where((item) => item['type'] == 'video')
-          .map((e) => MkvTrackInfo.fromJson(e))),
-      audioInfo: List.from(tracks
+          .map((item) => MkvTrackInfo.fromJson(item as Map<String, dynamic>))
+          .toList(),
+      audioInfo: tracks
           .where((item) => item['type'] == 'audio')
-          .map((e) => MkvTrackInfo.fromJson(e))),
-      textInfo: List.from(tracks
+          .map((item) => MkvTrackInfo.fromJson(item as Map<String, dynamic>))
+          .toList(),
+      textInfo: tracks
           .where((item) => item['type'] == 'subtitles')
-          .map((e) => MkvTrackInfo.fromJson(e))),
-      attachmentInfo:
-          List.from(attachments.map((e) => MkvAttachmentInfo.fromJson(e))),
+          .map((item) => MkvTrackInfo.fromJson(item as Map<String, dynamic>))
+          .toList(),
+      attachmentInfo: attachments
+          .map(
+            (item) => MkvAttachmentInfo.fromJson(item as Map<String, dynamic>),
+          )
+          .toList(),
     );
   }
 
-  /// Converts the LongInt/BigInt in the json into string so that it won't lose the precision on decode
+  /// Quotes long integer tokens so JSON decoding does not lose their precision.
   static String preprocessJsonString(String jsonString, int maxLength) {
     final numberRegex = RegExp(
-        r'(?<![\d."])[+-]?\b\d{' + maxLength.toString() + r',}\b(?![\d."])');
-    return jsonString.replaceAllMapped(numberRegex, (match) {
-      final numericValue = match.group(0)!; // Assert non-nullability with '!'
-      if (!numericValue.startsWith('"') && !numericValue.endsWith('"')) {
-        return '"$numericValue"';
-      } else {
-        return numericValue;
-      }
-    });
-  }
-}
-
-class MkvTrackInfo {
-  MkvTrackInfo({
-    required this.id,
-    required this.uid,
-    required this.enabledFlag,
-    required this.defaultFlag,
-    required this.originalFlag,
-    required this.forcedFlag,
-    required this.commentaryFlag,
-    required this.hearingImpairedFlag,
-    required this.visualImpairedFlag,
-    required this.textDescriptionFlag,
-  });
-
-  final int id;
-  final String uid;
-  final bool enabledFlag;
-  final bool defaultFlag;
-  final bool originalFlag;
-  final bool forcedFlag;
-  final bool commentaryFlag;
-  final bool hearingImpairedFlag;
-  final bool visualImpairedFlag;
-  final bool textDescriptionFlag;
-
-  factory MkvTrackInfo.fromJson(Map<String, dynamic> json) {
-    final props = json['properties'];
-    final uid = props['uid']?.toString() ?? json.hashCode.toString();
-
-    return MkvTrackInfo(
-      id: json['id'],
-      uid: uid,
-      // Value for enabled flag is true by default (even if not specified in metadta)
-      enabledFlag: props['enabled_track'] ?? true,
-      defaultFlag: props['default_track'] ?? false,
-      originalFlag: props['flag_original'] ?? false,
-      forcedFlag: props['forced_track'] ?? false,
-      commentaryFlag: props['flag_commentary'] ?? false,
-      hearingImpairedFlag: props['flag_hearing_impaired'] ?? false,
-      visualImpairedFlag: props['flag_visual_impaired'] ?? false,
-      textDescriptionFlag: props['flag_text_descriptions'] ?? false,
+      r'(?<![\d."])[+-]?\b\d{' + maxLength.toString() + r',}\b(?![\d."])',
+    );
+    return jsonString.replaceAllMapped(
+      numberRegex,
+      (match) => '"${match.group(0)!}"',
     );
   }
 }
 
-class MkvAttachmentInfo {
-  MkvAttachmentInfo({
-    required this.id,
-    required this.uid,
-    required this.name,
-    required this.type,
-    required this.size,
-  });
+@freezed
+abstract class MkvTrackInfo with _$MkvTrackInfo {
+  const factory MkvTrackInfo({
+    required int id,
+    required String uid,
+    required bool enabledFlag,
+    required bool defaultFlag,
+    required bool originalFlag,
+    required bool forcedFlag,
+    required bool commentaryFlag,
+    required bool hearingImpairedFlag,
+    required bool visualImpairedFlag,
+    required bool textDescriptionFlag,
+  }) = _MkvTrackInfo;
 
-  final int id;
-  final String uid;
-  final String name;
-  final String type;
-  final int size;
+  factory MkvTrackInfo.fromJson(Map<String, dynamic> json) {
+    final props = json['properties'] as Map<String, dynamic>;
+    return MkvTrackInfo(
+      id: json['id'] as int,
+      uid: props['uid']?.toString() ?? json.hashCode.toString(),
+      enabledFlag: props['enabled_track'] as bool? ?? true,
+      defaultFlag: props['default_track'] as bool? ?? false,
+      originalFlag: props['flag_original'] as bool? ?? false,
+      forcedFlag: props['forced_track'] as bool? ?? false,
+      commentaryFlag: props['flag_commentary'] as bool? ?? false,
+      hearingImpairedFlag: props['flag_hearing_impaired'] as bool? ?? false,
+      visualImpairedFlag: props['flag_visual_impaired'] as bool? ?? false,
+      textDescriptionFlag: props['flag_text_descriptions'] as bool? ?? false,
+    );
+  }
+}
+
+@freezed
+abstract class MkvAttachmentInfo with _$MkvAttachmentInfo {
+  const factory MkvAttachmentInfo({
+    required int id,
+    required String uid,
+    required String name,
+    required String type,
+    required int size,
+  }) = _MkvAttachmentInfo;
 
   factory MkvAttachmentInfo.fromJson(Map<String, dynamic> json) {
-    final props = json['properties'];
+    final props = json['properties'] as Map<String, dynamic>;
     return MkvAttachmentInfo(
-      id: json['id'],
+      id: json['id'] as int,
       uid: props['uid'].toString(),
-      name: json['file_name'],
-      type: json['content_type'],
-      size: json['size'],
+      name: json['file_name'] as String,
+      type: json['content_type'] as String,
+      size: json['size'] as int,
     );
   }
 }

@@ -1,7 +1,11 @@
 import 'package:flutter/foundation.dart';
+import 'package:json_annotation/json_annotation.dart';
 
 import 'package:collection/collection.dart';
 
+part 'user_profile.g.dart';
+
+@JsonSerializable()
 class UserProfile extends ChangeNotifier {
   UserProfile({
     required this.id,
@@ -163,15 +167,7 @@ class UserProfile extends ChangeNotifier {
       ],
       replacement: '',
     ),
-    TextModifier(
-      id: 3,
-      replaceables: [
-        '.',
-        '_',
-        '-',
-      ],
-      replacement: ' ',
-    ),
+    TextModifier(id: 3, replaceables: ['.', '_', '-'], replacement: ' '),
   ];
 
   static const List<String> defaultLanguages = [
@@ -209,49 +205,10 @@ class UserProfile extends ChangeNotifier {
   bool useFolderName;
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
-    return UserProfile(
-      id: json['id'],
-      name: json['name'],
-      isDefault: json['isDefault'],
-      showTitleFormat: json['showTitleFormat'],
-      videoTitleFormat: json['videoTitleFormat'],
-      audioTitleFormat: json['audioTitleFormat'],
-      subtitleTitleFormat: json['subtitleTitleFormat'],
-      videoExtraOptions: json['videoExtraOptions'],
-      audioExtraOptions: json['audioExtraOptions'],
-      subtitleExtraOptions: json['subtitleExtraOptions'],
-      attachmentExtraOptions: json['attachmentExtraOptions'],
-      defaultAudioLanguage: json['defaultAudioLanguage'],
-      audioLanguages: List<String>.from(json['audioLanguages']),
-      defaultSubtitleLanguage: json['defaultSubtitleLanguage'],
-      subtitleLanguages: List<String>.from(json['subtitleLanguages']),
-      defaultFlagOrder: List<String>.from(json['defaultFlagOrder']),
-      modifiers: List<TextModifier>.from(
-          json['modifiers'].map((e) => TextModifier.fromJson(e))),
-      useFolderName: json['useFolderName'],
-    );
+    return _$UserProfileFromJson(json);
   }
 
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'isDefault': isDefault,
-        'showTitleFormat': showTitleFormat,
-        'videoTitleFormat': videoTitleFormat,
-        'audioTitleFormat': audioTitleFormat,
-        'subtitleTitleFormat': subtitleTitleFormat,
-        'videoExtraOptions': videoExtraOptions,
-        'audioExtraOptions': audioExtraOptions,
-        'subtitleExtraOptions': subtitleExtraOptions,
-        'attachmentExtraOptions': attachmentExtraOptions,
-        'defaultAudioLanguage': defaultAudioLanguage,
-        'audioLanguages': audioLanguages,
-        'defaultSubtitleLanguage': defaultSubtitleLanguage,
-        'subtitleLanguages': subtitleLanguages,
-        'defaultFlagOrder': defaultFlagOrder,
-        'modifiers': modifiers,
-        'useFolderName': useFolderName,
-      };
+  Map<String, dynamic> toJson() => _$UserProfileToJson(this);
 
   UserProfile copyWith({
     int? id,
@@ -272,30 +229,28 @@ class UserProfile extends ChangeNotifier {
     List<String>? defaultFlagOrder,
     List<TextModifier>? modifiers,
     bool? useFolderName,
-  }) =>
-      UserProfile(
-        name: name ?? this.name,
-        id: id ?? this.id,
-        isDefault: isDefault ?? this.isDefault,
-        showTitleFormat: showTitleFormat ?? this.showTitleFormat,
-        videoTitleFormat: videoTitleFormat ?? this.videoTitleFormat,
-        audioTitleFormat: audioTitleFormat ?? this.audioTitleFormat,
-        subtitleTitleFormat: subtitleTitleFormat ?? this.subtitleTitleFormat,
-        videoExtraOptions: videoExtraOptions ?? this.videoExtraOptions,
-        audioExtraOptions: audioExtraOptions ?? this.audioExtraOptions,
-        subtitleExtraOptions: subtitleExtraOptions ?? this.subtitleExtraOptions,
-        attachmentExtraOptions:
-            attachmentExtraOptions ?? this.attachmentExtraOptions,
-        defaultAudioLanguage: defaultAudioLanguage ?? this.defaultAudioLanguage,
-        audioLanguages: audioLanguages ?? this.audioLanguages,
-        defaultSubtitleLanguage:
-            defaultSubtitleLanguage ?? this.defaultSubtitleLanguage,
-        subtitleLanguages:
-            subtitleLanguages ?? List.from(this.subtitleLanguages),
-        defaultFlagOrder: defaultFlagOrder ?? List.from(this.defaultFlagOrder),
-        modifiers: modifiers ?? List.from(this.modifiers),
-        useFolderName: useFolderName ?? this.useFolderName,
-      );
+  }) => UserProfile(
+    name: name ?? this.name,
+    id: id ?? this.id,
+    isDefault: isDefault ?? this.isDefault,
+    showTitleFormat: showTitleFormat ?? this.showTitleFormat,
+    videoTitleFormat: videoTitleFormat ?? this.videoTitleFormat,
+    audioTitleFormat: audioTitleFormat ?? this.audioTitleFormat,
+    subtitleTitleFormat: subtitleTitleFormat ?? this.subtitleTitleFormat,
+    videoExtraOptions: videoExtraOptions ?? this.videoExtraOptions,
+    audioExtraOptions: audioExtraOptions ?? this.audioExtraOptions,
+    subtitleExtraOptions: subtitleExtraOptions ?? this.subtitleExtraOptions,
+    attachmentExtraOptions:
+        attachmentExtraOptions ?? this.attachmentExtraOptions,
+    defaultAudioLanguage: defaultAudioLanguage ?? this.defaultAudioLanguage,
+    audioLanguages: audioLanguages ?? this.audioLanguages,
+    defaultSubtitleLanguage:
+        defaultSubtitleLanguage ?? this.defaultSubtitleLanguage,
+    subtitleLanguages: subtitleLanguages ?? List.from(this.subtitleLanguages),
+    defaultFlagOrder: defaultFlagOrder ?? List.from(this.defaultFlagOrder),
+    modifiers: modifiers ?? List.from(this.modifiers),
+    useFolderName: useFolderName ?? this.useFolderName,
+  );
 
   void update({
     String? name,
@@ -431,25 +386,25 @@ class UserProfile extends ChangeNotifier {
   }
 
   List<Object> get props => [
-        id,
-        name,
-        isDefault,
-        showTitleFormat,
-        videoTitleFormat,
-        audioTitleFormat,
-        subtitleTitleFormat,
-        videoExtraOptions,
-        audioExtraOptions,
-        subtitleExtraOptions,
-        attachmentExtraOptions,
-        defaultAudioLanguage,
-        audioLanguages,
-        defaultSubtitleLanguage,
-        subtitleLanguages,
-        defaultFlagOrder,
-        modifiers,
-        useFolderName,
-      ];
+    id,
+    name,
+    isDefault,
+    showTitleFormat,
+    videoTitleFormat,
+    audioTitleFormat,
+    subtitleTitleFormat,
+    videoExtraOptions,
+    audioExtraOptions,
+    subtitleExtraOptions,
+    attachmentExtraOptions,
+    defaultAudioLanguage,
+    audioLanguages,
+    defaultSubtitleLanguage,
+    subtitleLanguages,
+    defaultFlagOrder,
+    modifiers,
+    useFolderName,
+  ];
 
   @override
   bool operator ==(Object other) =>
@@ -461,6 +416,7 @@ class UserProfile extends ChangeNotifier {
   int get hashCode => const DeepCollectionEquality().hash(props);
 }
 
+@JsonSerializable()
 class TextModifier {
   TextModifier({
     required this.id,
@@ -472,6 +428,7 @@ class TextModifier {
   int id;
   String replacement;
   List<String> replaceables;
+  @JsonKey(defaultValue: false, includeToJson: false)
   bool caseSensitive;
 
   String get replaceablesPreview => replaceables.join('  •  ');
@@ -493,13 +450,12 @@ class TextModifier {
     String? replacement,
     List<String>? replaceables,
     bool? caseSensitive,
-  }) =>
-      TextModifier(
-        id: id ?? this.id,
-        replacement: replacement ?? this.replacement,
-        replaceables: replaceables ?? List.from(this.replaceables),
-        caseSensitive: caseSensitive ?? this.caseSensitive,
-      );
+  }) => TextModifier(
+    id: id ?? this.id,
+    replacement: replacement ?? this.replacement,
+    replaceables: replaceables ?? List.from(this.replaceables),
+    caseSensitive: caseSensitive ?? this.caseSensitive,
+  );
 
   void update({
     int? id,
@@ -513,17 +469,9 @@ class TextModifier {
     this.caseSensitive = caseSensitive ?? this.caseSensitive;
   }
 
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'replaceables': replaceables,
-        'replacement': replacement,
-      };
+  Map<String, dynamic> toJson() => _$TextModifierToJson(this);
 
   factory TextModifier.fromJson(Map<String, dynamic> json) {
-    return TextModifier(
-      id: json['id'],
-      replaceables: List<String>.from((json['replaceables'])),
-      replacement: json['replacement'],
-    );
+    return _$TextModifierFromJson(json);
   }
 }
