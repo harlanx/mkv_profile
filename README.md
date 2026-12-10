@@ -198,13 +198,7 @@ The saved path was probably from an old installation, to reset it or entirely cl
     - Reopen the app
     - The path will be set to the default path of the third party binaries that comes with the app
 ## Updated the app, now its showing white screen?
-- **Manually Migrate Old App Settings to New**
-    - Head to C:\Users\\`<Username>`\AppData\Roaming **or** C:\Users\\`<Username>`\AppData\Local\Packages
-    - Find the folder that contains the word `harlanx`
-    - Open the folder `MKV Profile` and create a backup copy of `shared_preferences.json`
-    - Now delete the entire `MKV Profile` folder and reopen the app
-    - Now you can recreate the profiles by manually copying contents from shared_preferences.json\
-    Note: Use a json formatter to find your required data easily
+- Preferences (settings, profiles, and outputs) are migrated from the old `shared_preferences.json` file into the SQLite database automatically on first launch after this update. The old file is left untouched as a backup.
 - **Clear Old App Data and Start Over**
     - Open File Explorer
     - Head to C:\Users\\`<Username>`\AppData\Roaming **or** C:\Users\\`<Username>`\AppData\Local\Packages

@@ -10,23 +10,24 @@ class OutputNotifier extends ChangeNotifier {
   Set<int> get selected => _selected;
 
   void load() {
-    final outputsJson = SharedPrefs.getStringList('Outputs') ?? [];
+    final outputsJson = AppDatabase.getStringList('Outputs') ?? [];
     _items.addAll({
-      for (var output
-          in outputsJson.map((e) => OutputBasic.fromJson(jsonDecode(e))))
-        output.dateTime.millisecondsSinceEpoch: output
+      for (var output in outputsJson.map(
+        (e) => OutputBasic.fromJson(jsonDecode(e)),
+      ))
+        output.dateTime.millisecondsSinceEpoch: output,
     });
   }
 
   Future<void> save() async {
     final toBeSaved = _items.values.map((e) => jsonEncode(e)).toList();
-    await SharedPrefs.setStringList('Outputs', toBeSaved);
+    await AppDatabase.setStringList('Outputs', toBeSaved);
   }
 
   void add(List<OutputBasic> outputResults) {
     _items.addAll({
       for (var output in outputResults)
-        output.dateTime.millisecondsSinceEpoch: output
+        output.dateTime.millisecondsSinceEpoch: output,
     });
     notifyListeners();
   }

@@ -39,7 +39,7 @@ dependencies:
   path_provider: 2.1.6
   pluto_grid_plus: 8.4.14
   riverpod_annotation: ^4.0.7
-  shared_preferences: 2.5.6
+  sqflite_common_ffi: ^2.3.6
   shimmer: 3.0.0
   system_theme: 3.3.0
   tuple: 2.0.2

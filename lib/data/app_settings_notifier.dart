@@ -19,10 +19,7 @@ enum WindowsFluentEffect {
   final WindowEffect value;
 }
 
-enum AccentMode {
-  system,
-  custom,
-}
+enum AccentMode { system, custom }
 
 class AppSettingsNotifier extends ChangeNotifier {
   AppSettingsNotifier({
@@ -38,15 +35,14 @@ class AppSettingsNotifier extends ChangeNotifier {
     this.isMaximized = false,
     this.folderPanelWidth = 300,
     this.infoPanelWidth = 500,
-  })  : mediaInfoPath =
-            '${AppData.exeDir.path}\\data\\flutter_assets\\assets\\mediainfo\\MediaInfo.dll',
-        mkvMergePath =
-            '${AppData.exeDir.path}\\data\\flutter_assets\\assets\\mkvmerge\\mkvmerge.exe',
-        scanningPatterns = ScanningPatterns(
-          season: r'\b(?:Season|S)[ ._-]?\d{1,3}(?=\b|e)',
-          episode:
-              r'\bS\d{1,3}\s*E\s*\d{1,4}\b|\b\d{1,3}x\d{1,4}\b|\bE\s*\d{1,4}\b|\b(?:Episode|Ep)[ ._-]?\d{1,4}\b',
-        );
+  }) : mediaInfoPath =
+           '${AppData.exeDir.path}\\data\\flutter_assets\\assets\\mediainfo\\MediaInfo.dll',
+       mkvMergePath =
+           '${AppData.exeDir.path}\\data\\flutter_assets\\assets\\mkvmerge\\mkvmerge.exe',
+       scanningPatterns = ScanningPatterns(
+         season: r'\b(?:Season|S)[ ._-]?\d{1,3}(?=\b|e)',
+         episode: r'\bS\d{1,3}\s*E\s*\d{1,4}\b|\b\d{1,3}x\d{1,4}\b|\bE\s*\d{1,4}\b|\b(?:Episode|Ep)[ ._-]?\d{1,4}\b',
+       );
 
   int recursiveLimit;
   int maximumProcess;
@@ -72,48 +68,49 @@ class AppSettingsNotifier extends ChangeNotifier {
 
   AppSettingsNotifier fromJson(Map<String, dynamic> json) {
     return AppSettingsNotifier(
-      recursiveLimit: json['recursiveLimit'],
-      maximumProcess: json['maximumProcess'],
-      textMatchingAlgorithm:
-          MatchingAlgorithm.values.byName(json['textMatchingAlgorithm']),
-      themeMode: ThemeMode.values.byName(json['themeMode']),
-      accentMode: AccentMode.values.byName(json['accentMode']),
-      customAccent: Color(json['customAccent']),
-      locale: Locale(json['locale']),
-      windowEffect: WindowsFluentEffect.values.byName(json['windowEffect']),
-      windowSize: Size(
-        json['windowSize']['width'],
-        json['windowSize']['height'],
-      ),
-      isMaximized: json['isMaximized'],
-      folderPanelWidth: json['folderPanelWidth'],
-      infoPanelWidth: json['infoPanelWidth'],
-    )
+        recursiveLimit: json['recursiveLimit'],
+        maximumProcess: json['maximumProcess'],
+        textMatchingAlgorithm: MatchingAlgorithm.values.byName(
+          json['textMatchingAlgorithm'],
+        ),
+        themeMode: ThemeMode.values.byName(json['themeMode']),
+        accentMode: AccentMode.values.byName(json['accentMode']),
+        customAccent: Color(json['customAccent']),
+        locale: Locale(json['locale']),
+        windowEffect: WindowsFluentEffect.values.byName(json['windowEffect']),
+        windowSize: Size(
+          json['windowSize']['width'],
+          json['windowSize']['height'],
+        ),
+        isMaximized: json['isMaximized'],
+        folderPanelWidth: json['folderPanelWidth'],
+        infoPanelWidth: json['infoPanelWidth'],
+      )
       ..mediaInfoPath = json['mediaInfoPath']
       ..mkvMergePath = json['mkvMergePath']
       ..scanningPatterns = json['scanningPatterns'];
   }
 
   Map<String, dynamic> toJson() => {
-        'recursiveLimit': recursiveLimit,
-        'maximumProcess': maximumProcess,
-        'textMatchingAlgorithm': textMatchingAlgorithm.name,
-        'themeMode': themeMode.name,
-        'accentMode': accentMode.name,
-        'customAccent': customAccent.toARGB32(),
-        'locale': locale.languageCode,
-        'windowEffect': windowEffect.name,
-        'windowSize': {'width': windowSize.width, 'height': windowSize.height},
-        'isMaximized': isMaximized,
-        'folderPanelWidth': folderPanelWidth,
-        'infoPanelWidth': infoPanelWidth,
-        'mediaInfoPath': mediaInfoPath,
-        'mkvMergePath': mkvMergePath,
-        'scanningPatterns': scanningPatterns,
-      };
+    'recursiveLimit': recursiveLimit,
+    'maximumProcess': maximumProcess,
+    'textMatchingAlgorithm': textMatchingAlgorithm.name,
+    'themeMode': themeMode.name,
+    'accentMode': accentMode.name,
+    'customAccent': customAccent.toARGB32(),
+    'locale': locale.languageCode,
+    'windowEffect': windowEffect.name,
+    'windowSize': {'width': windowSize.width, 'height': windowSize.height},
+    'isMaximized': isMaximized,
+    'folderPanelWidth': folderPanelWidth,
+    'infoPanelWidth': infoPanelWidth,
+    'mediaInfoPath': mediaInfoPath,
+    'mkvMergePath': mkvMergePath,
+    'scanningPatterns': scanningPatterns,
+  };
 
   void load() {
-    final appSettingsJson = SharedPrefs.getString('AppSettings');
+    final appSettingsJson = AppDatabase.getString('AppSettings');
 
     if (appSettingsJson != null) {
       final data = fromJson(jsonDecode(appSettingsJson));
@@ -137,7 +134,7 @@ class AppSettingsNotifier extends ChangeNotifier {
 
   Future<void> save() async {
     final toBeSaved = jsonEncode(this);
-    await SharedPrefs.setString('AppSettings', toBeSaved);
+    await AppDatabase.setString('AppSettings', toBeSaved);
   }
 
   void setRecursiveLimit(int limit) {
@@ -188,16 +185,15 @@ class AppSettingsNotifier extends ChangeNotifier {
   }
 
   Future<void> setWindowEffect(
-      BuildContext context, WindowsFluentEffect effect) async {
+    BuildContext context,
+    WindowsFluentEffect effect,
+  ) async {
     final theme = FluentTheme.of(context);
     windowEffect = effect;
     notifyListeners();
     await Window.setEffect(
       effect: windowEffect.value,
-      color: [
-        WindowEffect.solid,
-        WindowEffect.acrylic,
-      ].contains(effect.value)
+      color: [WindowEffect.solid, WindowEffect.acrylic].contains(effect.value)
           ? theme.micaBackgroundColor.withValues(alpha: 0.05)
           : Colors.transparent,
       dark: theme.brightness.isDark,
@@ -256,14 +252,16 @@ class AppSettingsNotifier extends ChangeNotifier {
     final colorScheme = SeedColorScheme.fromSeeds(
       primaryKey: customAccent,
       tones: FlexTones.vivid(
-          WidgetsBinding.instance.platformDispatcher.platformBrightness),
+        WidgetsBinding.instance.platformDispatcher.platformBrightness,
+      ),
     );
 
     final tones = FlexCorePalette.fromSeeds(
       primary: colorScheme.primary.toARGB32(),
     ).primary;
     final lighter = HSLColor.fromColor(Color(tones.get(60)));
-    final isThemeDark = themeMode == ThemeMode.dark ||
+    final isThemeDark =
+        themeMode == ThemeMode.dark ||
         (themeMode == ThemeMode.system &&
             WidgetsBinding.instance.platformDispatcher.platformBrightness ==
                 Brightness.dark);
@@ -290,92 +288,88 @@ class AppSettingsNotifier extends ChangeNotifier {
   }
 
   FluentThemeData get lightTheme => FluentThemeData(
-        brightness: Brightness.light,
-        accentColor: accentColor,
-        visualDensity: VisualDensity.standard,
-        navigationPaneTheme: NavigationPaneThemeData(
-          backgroundColor: windowEffect.value != WindowEffect.disabled
-              ? Colors.transparent
-              : null,
-        ),
-        tooltipTheme: const TooltipThemeData(
-          padding: EdgeInsets.all(8),
-          showDuration: Duration.zero,
-          waitDuration: Duration(milliseconds: 300),
-        ),
-        infoBarTheme: InfoBarThemeData(
-          decoration: (severity) {
-            late Color color;
-            final theme = FluentThemeData.light();
-            switch (severity) {
-              case InfoBarSeverity.info:
-                // Microsoft UI's InfoBar info background has transparency.
-                // Override to menu color.
-                color = theme.menuColor;
-                break;
-              case InfoBarSeverity.warning:
-                color = theme.resources.systemFillColorCautionBackground;
-                break;
-              case InfoBarSeverity.success:
-                color = theme.resources.systemFillColorSuccessBackground;
-                break;
-              case InfoBarSeverity.error:
-                color = theme.resources.systemFillColorCriticalBackground;
-                break;
-            }
-            return BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(4.0),
-              border: Border.all(
-                color: theme.resources.cardStrokeColorDefault,
-              ),
-            );
-          },
-        ),
-      );
+    brightness: Brightness.light,
+    accentColor: accentColor,
+    visualDensity: VisualDensity.standard,
+    navigationPaneTheme: NavigationPaneThemeData(
+      backgroundColor: windowEffect.value != WindowEffect.disabled
+          ? Colors.transparent
+          : null,
+    ),
+    tooltipTheme: const TooltipThemeData(
+      padding: EdgeInsets.all(8),
+      showDuration: Duration.zero,
+      waitDuration: Duration(milliseconds: 300),
+    ),
+    infoBarTheme: InfoBarThemeData(
+      decoration: (severity) {
+        late Color color;
+        final theme = FluentThemeData.light();
+        switch (severity) {
+          case InfoBarSeverity.info:
+            // Microsoft UI's InfoBar info background has transparency.
+            // Override to menu color.
+            color = theme.menuColor;
+            break;
+          case InfoBarSeverity.warning:
+            color = theme.resources.systemFillColorCautionBackground;
+            break;
+          case InfoBarSeverity.success:
+            color = theme.resources.systemFillColorSuccessBackground;
+            break;
+          case InfoBarSeverity.error:
+            color = theme.resources.systemFillColorCriticalBackground;
+            break;
+        }
+        return BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(4.0),
+          border: Border.all(color: theme.resources.cardStrokeColorDefault),
+        );
+      },
+    ),
+  );
 
   FluentThemeData get darkTheme => FluentThemeData(
-        brightness: Brightness.dark,
-        accentColor: accentColor,
-        visualDensity: VisualDensity.standard,
-        navigationPaneTheme: NavigationPaneThemeData(
-          backgroundColor: windowEffect.value != WindowEffect.disabled
-              ? Colors.transparent
-              : null,
-        ),
-        tooltipTheme: const TooltipThemeData(
-          padding: EdgeInsets.all(8),
-          showDuration: Duration.zero,
-          waitDuration: Duration(milliseconds: 300),
-        ),
-        infoBarTheme: InfoBarThemeData(
-          decoration: (severity) {
-            late Color color;
-            final theme = FluentThemeData.dark();
-            switch (severity) {
-              case InfoBarSeverity.info:
-                // Microsoft UI's InfoBar info background has transparency.
-                // Override to menu color.
-                color = theme.menuColor;
-                break;
-              case InfoBarSeverity.warning:
-                color = theme.resources.systemFillColorCautionBackground;
-                break;
-              case InfoBarSeverity.success:
-                color = theme.resources.systemFillColorSuccessBackground;
-                break;
-              case InfoBarSeverity.error:
-                color = theme.resources.systemFillColorCriticalBackground;
-                break;
-            }
-            return BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(4.0),
-              border: Border.all(
-                color: theme.resources.cardStrokeColorDefault,
-              ),
-            );
-          },
-        ),
-      );
+    brightness: Brightness.dark,
+    accentColor: accentColor,
+    visualDensity: VisualDensity.standard,
+    navigationPaneTheme: NavigationPaneThemeData(
+      backgroundColor: windowEffect.value != WindowEffect.disabled
+          ? Colors.transparent
+          : null,
+    ),
+    tooltipTheme: const TooltipThemeData(
+      padding: EdgeInsets.all(8),
+      showDuration: Duration.zero,
+      waitDuration: Duration(milliseconds: 300),
+    ),
+    infoBarTheme: InfoBarThemeData(
+      decoration: (severity) {
+        late Color color;
+        final theme = FluentThemeData.dark();
+        switch (severity) {
+          case InfoBarSeverity.info:
+            // Microsoft UI's InfoBar info background has transparency.
+            // Override to menu color.
+            color = theme.menuColor;
+            break;
+          case InfoBarSeverity.warning:
+            color = theme.resources.systemFillColorCautionBackground;
+            break;
+          case InfoBarSeverity.success:
+            color = theme.resources.systemFillColorSuccessBackground;
+            break;
+          case InfoBarSeverity.error:
+            color = theme.resources.systemFillColorCriticalBackground;
+            break;
+        }
+        return BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(4.0),
+          border: Border.all(color: theme.resources.cardStrokeColorDefault),
+        );
+      },
+    ),
+  );
 }

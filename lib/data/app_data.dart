@@ -71,26 +71,11 @@ class AppData {
     'opus',
     'wav',
   ];
-  static const List<String> subtitleFormats = [
-    'srt',
-    'ass',
-    'ssa',
-  ];
-  static const List<String> chapterFormats = [
-    'ogm',
-    'txt',
-    'xml',
-  ];
-  static const List<String> fontFormats = [
-    'ttf',
-    'otf',
-  ];
+  static const List<String> subtitleFormats = ['srt', 'ass', 'ssa'];
+  static const List<String> chapterFormats = ['ogm', 'txt', 'xml'];
+  static const List<String> fontFormats = ['ttf', 'otf'];
 
-  static const List<String> imageFormats = [
-    'jpg',
-    'jpeg',
-    'png',
-  ];
+  static const List<String> imageFormats = ['jpg', 'jpeg', 'png'];
 
   static final languageCodes = LanguageCodes();
   static final appSettings = AppSettingsNotifier();
@@ -105,12 +90,11 @@ class AppData {
     appInfo = await PackageInfo.fromPlatform();
     // Loads from json file
     await languageCodes.load();
-    // Loads from sharedpreferences xml file
-    await SharedPrefs.init().then((_) {
-      appSettings.load();
-      profiles.load();
-      outputs.load();
-    });
+    // Opens SQLite and imports existing shared preferences on first launch.
+    await AppDatabase.init();
+    appSettings.load();
+    profiles.load();
+    outputs.load();
     // Check tools if working
     await _checkTools();
   }

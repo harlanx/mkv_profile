@@ -8,11 +8,7 @@ class UserProfilesNotifier extends ChangeNotifier {
   Map<int, UserProfile> get items => _items;
 
   static List<UserProfile> defaultProfiles = [
-    UserProfile(
-      id: 0,
-      name: 'None',
-      isDefault: true,
-    ),
+    UserProfile(id: 0, name: 'None', isDefault: true),
     UserProfile(
       id: 1,
       name: 'Movie (Default)',
@@ -21,10 +17,7 @@ class UserProfilesNotifier extends ChangeNotifier {
       videoTitleFormat: '%show_title%',
       audioTitleFormat: '%language%',
       subtitleTitleFormat: '%language%% (hearing_impaired)%% (forced)%',
-      defaultFlagOrder: [
-        'hearing_impaired',
-        'default',
-      ],
+      defaultFlagOrder: ['hearing_impaired', 'default'],
       defaultAudioLanguage: 'eng',
       audioLanguages: UserProfile.defaultLanguages,
       defaultSubtitleLanguage: 'eng',
@@ -40,10 +33,7 @@ class UserProfilesNotifier extends ChangeNotifier {
           '%show_title%% - Sseason_number%%Eepisode_number%% - episode_title%',
       audioTitleFormat: '%language%',
       subtitleTitleFormat: '%language%% (hearing_impaired)%% (forced)%',
-      defaultFlagOrder: [
-        'hearing_impaired',
-        'default',
-      ],
+      defaultFlagOrder: ['hearing_impaired', 'default'],
       defaultAudioLanguage: 'eng',
       audioLanguages: UserProfile.defaultLanguages,
       defaultSubtitleLanguage: 'eng',
@@ -59,17 +49,18 @@ class UserProfilesNotifier extends ChangeNotifier {
 
     // Loading saved profiles
     // Hard-coded default profiles are replaced by the saved default profiles.
-    final userProfilesJson = SharedPrefs.getStringList('UserProfiles');
+    final userProfilesJson = AppDatabase.getStringList('UserProfiles');
     if (userProfilesJson != null) {
-      final userProfiles =
-          userProfilesJson.map((e) => UserProfile.fromJson(jsonDecode(e)));
+      final userProfiles = userProfilesJson.map(
+        (e) => UserProfile.fromJson(jsonDecode(e)),
+      );
       _items.addEntries(userProfiles.map((e) => MapEntry(e.id, e)));
     }
   }
 
   Future<void> save() async {
     final toBeSaved = _items.values.map((e) => jsonEncode(e)).toList();
-    await SharedPrefs.setStringList('UserProfiles', toBeSaved);
+    await AppDatabase.setStringList('UserProfiles', toBeSaved);
   }
 
   Future<void> import(String path) async {
@@ -87,7 +78,7 @@ class UserProfilesNotifier extends ChangeNotifier {
   Future<void> export(String path) async {
     // Exclude default profiles.
     final toBeSaved = <UserProfile>[
-      for (var item in _items.entries) item.value
+      for (var item in _items.entries) item.value,
     ];
     final jsonString = jsonEncode(toBeSaved);
     await File(path).writeAsString(jsonString);

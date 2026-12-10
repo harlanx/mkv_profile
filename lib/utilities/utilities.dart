@@ -7,12 +7,15 @@ import 'package:http/http.dart' as http;
 import '../data/app_data.dart';
 import '../models/models.dart';
 import 'utilities.dart';
+
 export 'dart:io';
 export 'dart:convert';
+
 export 'package:collection/collection.dart';
+
 export '../l10n/app_localizations.dart';
 export 'extensions.dart';
-export 'shared_prefs.dart';
+export 'app_database.dart';
 export 'similarity_algorithms.dart';
 export 'custom_widgets/custom_widgets.dart';
 export 'custom_fluent_localizations/custom_fluent_localizations.dart';
@@ -29,16 +32,21 @@ class Utilities {
       return element.label.toLowerCase().contains(text.toLowerCase());
     }).toList();
 
-    filtered.sort((a, b) =>
-        (Similarity.levenshteinSync(text, a.value!.cleanName))
-            .compareTo(Similarity.levenshteinSync(text, b.value!.cleanName)));
+    filtered.sort(
+      (a, b) => (Similarity.levenshteinSync(
+        text,
+        a.value!.cleanName,
+      )).compareTo(Similarity.levenshteinSync(text, b.value!.cleanName)),
+    );
 
     return filtered;
   }
 
   static Future<AppUpdate?> checkVersion() async {
-    final url =
-        Uri.https('api.github.com', 'repos/harlanx/mkv_profile/releases');
+    final url = Uri.https(
+      'api.github.com',
+      'repos/harlanx/mkv_profile/releases',
+    );
     final response = await http.get(url);
 
     final modifiersUpdate = await _checkTextModifiersUpdate();
@@ -48,8 +56,9 @@ class Utilities {
       final List<dynamic> json = jsonDecode(response.body);
       final Map<String, dynamic> latestData = json.first;
       final currentVersion = Version.parse(AppData.appInfo.version);
-      final latestVersion =
-          Version.parse(latestData['tag_name'].replaceAll('v', ''));
+      final latestVersion = Version.parse(
+        latestData['tag_name'].replaceAll('v', ''),
+      );
 
       return AppUpdate(
         isOutdated: latestVersion > currentVersion,
@@ -71,11 +80,16 @@ class Utilities {
       // Re-encoding to remove any formatting (compact)
       latestModifiers = jsonEncode(jsonDecode(file));
     } else {
-      final url = Uri.https('api.github.com',
-          'repos/harlanx/mkv_profile/contents/default_modifiers.json');
-      final response = await http.get(url, headers: {
-        HttpHeaders.acceptHeader: 'application/vnd.github.VERSION.raw'
-      });
+      final url = Uri.https(
+        'api.github.com',
+        'repos/harlanx/mkv_profile/contents/default_modifiers.json',
+      );
+      final response = await http.get(
+        url,
+        headers: {
+          HttpHeaders.acceptHeader: 'application/vnd.github.VERSION.raw',
+        },
+      );
       if (response.statusCode == 200) {
         // Re-encoding to remove any formatting (compact)
         latestModifiers = jsonEncode(jsonDecode(response.body));
@@ -97,11 +111,16 @@ class Utilities {
       // Re-encoding to remove any formatting (compact)
       latestPatterns = jsonEncode(jsonDecode(file));
     } else {
-      final url = Uri.https('api.github.com',
-          'repos/harlanx/mkv_profile/contents/default_patterns.json');
-      final response = await http.get(url, headers: {
-        HttpHeaders.acceptHeader: 'application/vnd.github.VERSION.raw'
-      });
+      final url = Uri.https(
+        'api.github.com',
+        'repos/harlanx/mkv_profile/contents/default_patterns.json',
+      );
+      final response = await http.get(
+        url,
+        headers: {
+          HttpHeaders.acceptHeader: 'application/vnd.github.VERSION.raw',
+        },
+      );
       if (response.statusCode == 200) {
         // Re-encoding to remove any formatting (compact)
         latestPatterns = jsonEncode(jsonDecode(response.body));
