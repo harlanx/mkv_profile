@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:collection';
 
 import 'package:flutter/foundation.dart';
 import 'package:fluent_ui/fluent_ui.dart' show showDialog;
@@ -25,6 +24,7 @@ class ShowMerger {
   static CancelableCompleter? process;
   static double _localPercent = 0.0;
   static bool active = false;
+  static final Set<Process> _runningProcesses = {};
 
   static Future<void> start(TaskListNotifier tasks) async {
     if (await AppData.checkMkvMerge()) {
@@ -33,6 +33,9 @@ class ShowMerger {
         onCancel: () {
           debugPrint('Task Canceled');
           tasks.updateStatus(false);
+          for (final runningProcess in _runningProcesses) {
+            runningProcess.kill();
+          }
         },
       );
       process!.complete(
@@ -173,31 +176,22 @@ class ShowMerger {
     );
     result.outputPath = folder;
 
-    final queue = ListQueue<Completer<void>>();
-    int runningProcesses = 0;
-
     final videos = tn.show is Movie
         ? [(tn.show as Movie).video]
         : (tn.show as Series).allVideos;
-
-    final mainCompleter = Completer<OutputInfo>();
-
     final Map<String, double> videoPercents = {};
     final Map<String, TaskStatus> videoStatuses = {};
+    var nextVideoIndex = 0;
 
-    for (final video in videos) {
-      if (!tln.active) break;
-      videoPercents.addAll({video.mainFile.path: 0.0});
+    Future<void> processNextVideos() async {
+      while (tln.active) {
+        final videoIndex = nextVideoIndex++;
+        if (videoIndex >= videos.length) return;
 
-      if (runningProcesses >= AppData.appSettings.maximumProcess) {
-        final completer = Completer<void>();
-        queue.add(completer);
-        await completer.future;
-      }
-
-      debugPrint('Processing Item:${video.fileTitle}');
-      unawaited(
-        _processVideo(
+        final video = videos[videoIndex];
+        videoPercents[video.mainFile.path] = 0.0;
+        debugPrint('Processing Item:${video.fileTitle}');
+        await _processVideo(
           video,
           folder,
           tln,
@@ -205,45 +199,25 @@ class ShowMerger {
           result,
           videoPercents,
           videoStatuses,
-          mainCompleter,
-        ).then((_) {
-          runningProcesses--;
-
-          if (queue.isNotEmpty) {
-            final completer = queue.removeFirst();
-            completer.complete();
-          }
-          if (tn.completed == tn.total) {
-            // Process completed, fulfill the completer with the info
-            if (videoStatuses.values.every(
-              (status) => status == TaskStatus.completed,
-            )) {
-              result.taskStatus = TaskStatus.completed;
-            } else {
-              result.taskStatus = TaskStatus.error;
-            }
-
-            mainCompleter.complete(result.build());
-          }
-        }),
-      );
-
-      runningProcesses++;
+        );
+      }
     }
 
-    // Wait for all tasks to complete
-    while (runningProcesses > 0) {
-      if (!tln.active) break;
-      final completer = Completer<void>();
-      queue.add(completer);
-      await completer.future;
-    }
-    // This is for when it is canceled
-    if (!tln.active) {
-      mainCompleter.complete(result.build());
-    }
+    final maxProcesses = AppData.appSettings.maximumProcess.clamp(
+      1,
+      videos.length,
+    );
+    await Future.wait(List.generate(maxProcesses, (_) => processNextVideos()));
 
-    return mainCompleter.future;
+    result.taskStatus = !tln.active
+        ? TaskStatus.canceled
+        : videoStatuses.length == videos.length &&
+              videoStatuses.values.every(
+                (status) => status == TaskStatus.completed,
+              )
+        ? TaskStatus.completed
+        : TaskStatus.error;
+    return result.build();
   }
 
   /// Processes by splitting into batches based on max process limit
@@ -298,7 +272,6 @@ class ShowMerger {
             result,
             videoPercents,
             videoStatuses,
-            mainCompleter,
           ),
         );
       }
@@ -341,47 +314,72 @@ class ShowMerger {
     _OutputInfoBuilder result,
     Map<String, double> videoPercents,
     Map<String, TaskStatus> videoStatuses,
-    Completer mainCompleter,
   ) async {
     videoStatuses.addAll({video.mainFile.path: TaskStatus.processing});
-    final process = await Process.start(
-      AppData.appSettings.mkvMergePath,
-      video.command(tn.show, folder),
-    );
+    Process? childProcess;
+    var sawError = false;
 
-    // Verbose listener
-    await for (String verbose in process.stdout.transform(utf8.decoder)) {
-      if (!tln.active) {
-        process.kill();
-        result.taskStatus = TaskStatus.canceled;
-        break;
-      }
-      result.log += '$verbose\n';
-      final verboseStatus = _identifyVerbose(verbose);
-      if (verboseStatus == TaskStatus.processing) {
-        final verbosePercent = await _parseProgress(tn, verbose);
-        if (verbosePercent != null) {
+    Future<void> consumeOutput(Stream<List<int>> stream) async {
+      await for (final line
+          in stream.transform(utf8.decoder).transform(const LineSplitter())) {
+        result.log += '$line\n';
+        if (_identifyVerbose(line) == TaskStatus.error) {
+          sawError = true;
+        }
+        if (!tln.active) childProcess?.kill();
+        final verbosePercent = await _parseProgress(tn, line);
+        if (verbosePercent != null && tln.active) {
           debugPrint('${video.fileTitle}: {$verbosePercent}');
           videoPercents[video.mainFile.path] = verbosePercent;
           _localPercent = videoPercents.values.sum / videoPercents.length;
-          tn.updateProgress(double.parse(_localPercent.toStringAsFixed(1)));
+          tn.updateProgress(_localPercent);
           await windowManager.setProgressBar(tn.progress / 100);
         }
       }
-      if (verboseStatus == TaskStatus.error) {
+    }
+
+    try {
+      childProcess = await Process.start(
+        AppData.appSettings.mkvMergePath,
+        video.command(tn.show, folder),
+      );
+      _runningProcesses.add(childProcess);
+      if (!tln.active) childProcess.kill();
+
+      final stdoutFuture = consumeOutput(childProcess.stdout);
+      final stderrFuture = consumeOutput(childProcess.stderr);
+      final exitCodeFuture = childProcess.exitCode;
+      await Future.wait([stdoutFuture, stderrFuture]);
+      final exitCode = await exitCodeFuture;
+
+      if (!tln.active) {
+        videoStatuses[video.mainFile.path] = TaskStatus.canceled;
+        result.taskStatus = TaskStatus.canceled;
+      } else {
+        final status = exitCode == 0 && !sawError
+            ? TaskStatus.completed
+            : TaskStatus.error;
+        videoStatuses[video.mainFile.path] = status;
+        if (status == TaskStatus.error) {
+          result.log +=
+              'mkvmerge exited with code $exitCode for ${video.fileTitle}.\n';
+          debugPrint('${video.fileTitle} Has Error (exit code $exitCode)');
+        } else {
+          debugPrint('${video.fileTitle} Completed');
+        }
         tn.increaseCompleted();
-        videoPercents.remove(video.mainFile.path);
-        videoStatuses[video.mainFile.path] = TaskStatus.error;
-        debugPrint('${video.fileTitle} Has Error');
+        tn.updateProgress(0);
       }
-      if (verboseStatus == TaskStatus.completed) {
-        // Increase completed count
+    } catch (error) {
+      videoStatuses[video.mainFile.path] = TaskStatus.error;
+      result.log += 'Failed to process ${video.fileTitle}: $error\n';
+      if (tln.active) {
         tn.increaseCompleted();
-        videoPercents.remove(video.mainFile.path);
-        videoStatuses[video.mainFile.path] = TaskStatus.completed;
-        debugPrint('${video.fileTitle} Completed');
-        debugPrint('${tn.completed} out of ${tn.total} Completed');
+        tn.updateProgress(0);
       }
+    } finally {
+      if (childProcess != null) _runningProcesses.remove(childProcess);
+      videoPercents.remove(video.mainFile.path);
     }
   }
 
@@ -392,8 +390,9 @@ class ShowMerger {
 
     final progressText = RegExp(r'Progress: \d*\.?\d*%');
     if (progressText.hasMatch(verbose)) {
+      final value = progressText.firstMatch(verbose)![0]!;
       percent = double.parse(
-        progressText.firstMatch(verbose)![0]!.replaceAll(RegExp('[^0-9]'), ''),
+        value.substring('Progress: '.length).replaceAll('%', ''),
       );
     }
     return percent;

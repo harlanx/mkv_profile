@@ -73,7 +73,9 @@ class AppSettingsNotifier extends ChangeNotifier {
       )
       ..mediaInfoPath = json['mediaInfoPath']
       ..mkvMergePath = json['mkvMergePath']
-      ..scanningPatterns = json['scanningPatterns'];
+      ..scanningPatterns = ScanningPatterns.fromJson(
+        Map<String, dynamic>.from(json['scanningPatterns'] as Map),
+      );
   }
 
   Map<String, dynamic> toJson() => {

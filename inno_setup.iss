@@ -59,7 +59,7 @@ begin
     case CurUninstallStep of                   
         usPostUninstall:
             begin
-                mres := MsgBox('Do you want to Remove the User Settings?', mbConfirmation, MB_YESNO or MB_DEFBUTTON2)
+                mres := MsgBox('Do you want to Remove the User Settings?', mbConfirmation, MB_YESNO or MB_DEFBUTTON2);
                 if mres = IDYES then
                     DelTree(ExpandConstant('{userappdata}\{#MyAppPublisher}'), True, True, True);
             end;
