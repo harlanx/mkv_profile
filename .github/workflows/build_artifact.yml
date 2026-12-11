@@ -25,6 +25,7 @@ jobs:
           "APP_VERSION=$displayVersion" >> $env:GITHUB_ENV
 
       - name: Check app version
+        shell: pwsh
         run: Write-Output $env:APP_VERSION
 
       - uses: subosito/flutter-action@v2
@@ -59,6 +60,7 @@ jobs:
 
       # The MSIX package includes the MSVC++ redistributables.
       - name: Create MSIX installer
+        shell: pwsh
         env:
           CERTIFICATE_PASSWORD: ${{ secrets.CERTIFICATE_PASSWORD }}
         run: >-
@@ -91,7 +93,7 @@ jobs:
         shell: pwsh
         run: |
           $outputPath = "build/windows/runner/Outputs/mkv_profile-$env:APP_VERSION-windows.zip"
-          Compress-Archive -Path 'build/windows/x64/runner/Release/*' -DestinationPath $outputPath
+          Compress-Archive -Path 'build/windows/x64/runner/Release/*' -DestinationPath $outputPath -Force
 
       - name: Create EXE setup installer
         shell: cmd
