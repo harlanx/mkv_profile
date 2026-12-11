@@ -1,10 +1,16 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mkv_profile/data/app_data.dart';
 import 'package:mkv_profile/models/models.dart';
 import 'package:mkv_profile/services/path_scanner.dart';
 
 void main() {
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await AppData.languageCodes.load();
+  });
+
   test('rejects an empty path with a useful argument error', () async {
     await expectLater(PathScanner.scan(''), throwsArgumentError);
   });

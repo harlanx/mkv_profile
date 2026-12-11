@@ -7,6 +7,11 @@ import 'package:mkv_profile/services/file_grouper.dart';
 import 'package:mkv_profile/services/path_scanner.dart';
 
 void main() {
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await AppData.languageCodes.load();
+  });
+
   group('FileGrouper', () {
     late Directory root;
     late ScanningPatterns originalPatterns;
