@@ -74,7 +74,7 @@ class ProfilePage extends StatelessWidget {
         }
       },
       child: NavigationView(
-        appBar: FluentAppBar(context: context),
+        titleBar: const FluentAppBar(),
         content: ProviderScope(
           overrides: [
             currentUserProfileProvider.overrideWithValue(editProfile),
@@ -720,7 +720,7 @@ class ProfilePage extends StatelessWidget {
                             Flexible(
                               child: InfoLabel(
                                 label: ' ${l10n.selectedLanguages}: ',
-                                child: ReorderableListView.builder(
+                                child: mt.ReorderableListView.builder(
                                   shrinkWrap: true,
                                   buildDefaultDragHandles: false,
                                   itemCount: editProfile.audioLanguages.length,
@@ -866,7 +866,7 @@ class ProfilePage extends StatelessWidget {
                             Flexible(
                               child: InfoLabel(
                                 label: ' ${l10n.selectedLanguages}: ',
-                                child: ReorderableListView.builder(
+                                child: mt.ReorderableListView.builder(
                                   shrinkWrap: true,
                                   buildDefaultDragHandles: false,
                                   itemCount:
@@ -998,7 +998,7 @@ class ProfilePage extends StatelessWidget {
                             ),
                             Text(' ${l10n.selectedFlags}: '),
                             Flexible(
-                              child: ReorderableListView.builder(
+                              child: mt.ReorderableListView.builder(
                                 shrinkWrap: true,
                                 buildDefaultDragHandles: false,
                                 itemCount: editProfile.defaultFlagOrder.length,

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart' as mt;
 import 'package:fluent_ui/fluent_ui.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flex_color_picker/flex_color_picker.dart';
+import 'package:flex_color_picker/flex_color_picker.dart' as flex;
 
 import '../../../data/app_data.dart';
 import '../../../utilities/utilities.dart';
@@ -91,19 +91,30 @@ class PersonalizationSection extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      for (final mode in ThemeMode.values)
-                        Padding(
-                          padding: ThemeMode.values.last == mode
-                              ? EdgeInsets.zero
-                              : const EdgeInsets.only(bottom: 10.0),
-                          child: RadioButton(
-                            content: Text(mode.name.titleCased),
-                            checked: value == mode,
-                            onChanged: (value) async {
-                              ref.read(appSettingsProvider).setThemeMode(mode);
-                            },
-                          ),
+                      RadioGroup<ThemeMode>(
+                        groupValue: value,
+                        onChanged: (mode) {
+                          if (mode != null) {
+                            ref.read(appSettingsProvider).setThemeMode(mode);
+                          }
+                        },
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final mode in ThemeMode.values)
+                              Padding(
+                                padding: ThemeMode.values.last == mode
+                                    ? EdgeInsets.zero
+                                    : const EdgeInsets.only(bottom: 10.0),
+                                child: RadioButton<ThemeMode>(
+                                  value: mode,
+                                  content: Text(mode.name.titleCased),
+                                ),
+                              ),
+                          ],
                         ),
+                      ),
                     ],
                   ),
                 );
@@ -186,7 +197,7 @@ class PersonalizationSection extends ConsumerWidget {
                         child: Padding(
                           padding: const EdgeInsets.all(8.0),
                           child: mt.Material(
-                            child: ColorPicker(
+                            child: flex.ColorPicker(
                               color: customAccent,
                               enableOpacity: false,
                               enableTonalPalette: false,
@@ -200,12 +211,12 @@ class PersonalizationSection extends ConsumerWidget {
                                 ],
                               ],
                               pickersEnabled: const {
-                                ColorPickerType.both: false,
-                                ColorPickerType.primary: true,
-                                ColorPickerType.accent: false,
-                                ColorPickerType.bw: false,
-                                ColorPickerType.custom: false,
-                                ColorPickerType.wheel: true,
+                                flex.ColorPickerType.both: false,
+                                flex.ColorPickerType.primary: true,
+                                flex.ColorPickerType.accent: false,
+                                flex.ColorPickerType.bw: false,
+                                flex.ColorPickerType.custom: false,
+                                flex.ColorPickerType.wheel: true,
                               },
                               onColorChanged: (val) {
                                 ref

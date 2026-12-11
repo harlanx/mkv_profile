@@ -4,8 +4,8 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:file_selector/file_selector.dart';
-import 'package:win32/win32.dart';
 import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../../data/app_data.dart';
 import '../../../models/models.dart';
@@ -223,7 +223,7 @@ class PreferencesSection extends ConsumerWidget {
                       final FileSaveLocation? output = await getSaveLocation(
                         suggestedName:
                             'MKVProfile_${DateFormat('MMddy_HmsSSS').format(DateTime.now())}',
-                        initialDirectory: FOLDERID_Downloads,
+                        initialDirectory: (await getDownloadsDirectory())?.path,
                         acceptedTypeGroups: [
                           const XTypeGroup(extensions: ['json']),
                         ],

@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:fluent_ui/fluent_ui.dart' show showDialog;
 
 import 'package:async/async.dart';
-import 'package:window_manager/window_manager.dart';
+import 'package:nativeapi/nativeapi.dart';
 import 'package:path/path.dart' as path;
 
 import '../data/app_data.dart';
@@ -70,7 +70,7 @@ class ShowMerger {
       final tn = selected.current.value;
       // Do fake process here
       for (var progress = 0.0; progress <= 100.0; progress += 2) {
-        await windowManager.setProgressBar(progress / 100);
+        Application.instance.setProgressBar(progress / 100);
         if (!tln.active) break;
         await Future.delayed(const Duration(milliseconds: 100), () {
           tn.updateProgress(progress);
@@ -102,10 +102,10 @@ class ShowMerger {
         return;
       } else {
         selected.current.value.updateProgress(0.0);
-        await windowManager.setProgressBar(0.0);
+        Application.instance.setProgressBar(0.0);
       }
     }
-    await windowManager.setProgressBar(0.0);
+    Application.instance.setProgressBar(0.0);
     tln.updateStatus(false);
   }
 
@@ -151,10 +151,10 @@ class ShowMerger {
         return;
       } else {
         selected.current.value.updateProgress(0.0);
-        await windowManager.setProgressBar(0.0);
+        Application.instance.setProgressBar(0.0);
       }
     }
-    await windowManager.setProgressBar(0.0);
+    Application.instance.setProgressBar(0.0);
     tln.updateStatus(false);
   }
 
@@ -336,7 +336,7 @@ class ShowMerger {
           videoPercents[video.mainFile.path] = verbosePercent;
           _localPercent = videoPercents.values.sum / videoPercents.length;
           tn.updateProgress(_localPercent);
-          await windowManager.setProgressBar(tn.progress / 100);
+          Application.instance.setProgressBar(tn.progress / 100);
         }
       }
     }

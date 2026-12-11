@@ -16,7 +16,7 @@ class MainScreen extends ConsumerWidget {
     final currentPage = ref.watch(currentPageProvider);
 
     return NavigationView(
-      appBar: FluentAppBar(context: context),
+      titleBar: const FluentAppBar(),
       pane: NavigationPane(
         selected: currentPage,
         onChanged: (index) =>

@@ -84,14 +84,11 @@ class _TestScreenState extends State<TestScreen> {
           ],
         ),
       ),
-      bottomBar: CommandBar(
+      footer: CommandBar(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.center,
         primaryItems: [
-          CommandBarButton(
-            label: const Text('Stop'),
-            onPressed: () {},
-          ),
+          CommandBarButton(label: const Text('Stop'), onPressed: () {}),
         ],
       ),
       content: Center(
@@ -100,30 +97,21 @@ class _TestScreenState extends State<TestScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               TooltipTheme(
-                data: const TooltipThemeData(
-                  waitDuration: Duration.zero,
-                ),
+                data: const TooltipThemeData(waitDuration: Duration.zero),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     for (final color in material.Colors.primaries)
                       Tooltip(
                         message: color.toString(),
-                        child: Container(
-                          color: color,
-                          height: 25,
-                          width: 25,
-                        ),
+                        child: Container(color: color, height: 25, width: 25),
                       ),
                   ],
                 ),
               ),
               const ProgressBar(),
               Text(value),
-              const Expander(
-                header: Text('Test'),
-                content: FlutterLogo(),
-              ),
+              const Expander(header: Text('Test'), content: FlutterLogo()),
             ],
           ),
         ),

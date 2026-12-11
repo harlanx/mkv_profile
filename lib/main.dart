@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,31 +23,19 @@ void main() async {
   await AppData.init();
   // system_theme
   await SystemTheme.accentColor.load();
-  // window_manager
-  await windowManager.ensureInitialized();
-
-  final windowOptions = WindowOptions(
-    minimumSize: const Size(800, 500),
-    size: AppData.appSettings.windowSize,
-    titleBarStyle: TitleBarStyle.hidden,
-    windowButtonVisibility: false,
-    center: true,
-    skipTaskbar: false,
-  );
-
-  // Causes app frame freeze on hot reload or hot restart so don't await this one.
-  unawaited(
-    windowManager.waitUntilReadyToShow(windowOptions, () async {
-      if (AppData.appSettings.isMaximized) {
-        await windowManager.maximize();
-      }
-
-      // Handles default title bar theme changes at startup
-      // await windowManager.setBrightness(
-      //   SystemTheme.isDarkMode ? Brightness.dark : Brightness.light,
-      // );
-    }),
-  );
+  // Configure the native window before showing it.
+  final window = WindowManager.instance.getCurrent()!;
+  window.minimumSize = const Size(800, 500).toNative();
+  window.setSize(AppData.appSettings.windowSize.toNative(), false);
+  window.title = AppData.appTitle;
+  window.titleBarStyle = TitleBarStyle.hidden;
+  window.isWindowControlButtonsVisible = false;
+  window.isVisibleInTaskbar = true;
+  window.center();
+  if (AppData.appSettings.isMaximized) {
+    window.maximize();
+  }
+  window.show();
   // Disables any printing in production.
   if (kReleaseMode) {
     debugPrint = (String? message, {int? wrapWidth}) {};
@@ -64,18 +50,24 @@ class MyApp extends ConsumerStatefulWidget {
   ConsumerState<MyApp> createState() => _MyAppState();
 }
 
-class _MyAppState extends ConsumerState<MyApp>
-    with WidgetsBindingObserver, WindowListener {
+class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
+  Window? _window;
+  ListenerId? _windowListenerId;
+
   @override
   void initState() {
     super.initState();
-    windowManager.addListener(this);
+    _window = WindowManager.instance.getCurrent();
+    _windowListenerId = _window?.addListener(_onWindowEvent);
     WidgetsBinding.instance.addObserver(this);
   }
 
   @override
   void dispose() {
-    windowManager.removeListener(this);
+    final listenerId = _windowListenerId;
+    if (listenerId != null) {
+      _window?.removeListener(listenerId);
+    }
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -88,33 +80,27 @@ class _MyAppState extends ConsumerState<MyApp>
     super.didChangePlatformBrightness();
   }
 
-  @override
-  void onWindowClose() async {
-    if (AppData.tasks.active) {
-      await windowManager.minimize();
-    } else {
-      await AppData.save();
-      await windowManager.destroy();
+  Future<void> _onWindowEvent(WindowEvent event) async {
+    final window = _window;
+    if (window == null) return;
+
+    switch (event) {
+      case WindowCloseRequestedEvent(:final request):
+        if (AppData.tasks.active) {
+          request.cancel();
+          window.minimize();
+        } else {
+          await AppData.save();
+        }
+      case WindowResizedEvent(:final newSize):
+        AppData.appSettings.windowSize = newSize.toSize();
+      case WindowMaximizedEvent():
+        AppData.appSettings.isMaximized = true;
+      case WindowRestoredEvent():
+        AppData.appSettings.isMaximized = window.isMaximized;
+      default:
+        break;
     }
-    super.onWindowClose();
-  }
-
-  @override
-  void onWindowResize() async {
-    AppData.appSettings.windowSize = await windowManager.getSize();
-    super.onWindowResize();
-  }
-
-  @override
-  void onWindowMaximize() {
-    super.onWindowMaximize();
-    AppData.appSettings.isMaximized = true;
-  }
-
-  @override
-  void onWindowUnmaximize() {
-    super.onWindowUnmaximize();
-    AppData.appSettings.isMaximized = false;
   }
 
   @override

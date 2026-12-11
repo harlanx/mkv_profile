@@ -1,5 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-
 import 'package:window_manager/window_manager.dart';
 
 import '../../data/app_data.dart';
@@ -7,32 +6,23 @@ import '../../data/app_data.dart';
 /// FluentAppBar is a custom app bar that matches the Fluent Theme (Windows 11).
 /// It is not the same as the generic title bar for windows which can also be
 /// configured with the window_manager package.
-class FluentAppBar extends NavigationAppBar {
-  FluentAppBar({
-    super.key,
-    required BuildContext context,
-  }) : super(
-          automaticallyImplyLeading: false,
-          actions: const WindowButtons(),
-          height: 34,
-          title: DragToMoveArea(
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Image.asset(
-                    'assets/icons/mkv_profile.png',
-                    height: FluentTheme.of(context).iconTheme.size,
-                    width: FluentTheme.of(context).iconTheme.size,
-                  ),
-                  const SizedBox(width: 6),
-                  const Text(AppData.appTitle),
-                ],
-              ),
-            ),
-          ),
-        );
+class FluentAppBar extends StatelessWidget {
+  const FluentAppBar({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final iconSize = FluentTheme.of(context).iconTheme.size;
+    return TitleBar(
+      height: 34,
+      icon: Image.asset(
+        'assets/icons/mkv_profile.png',
+        height: iconSize,
+        width: iconSize,
+      ),
+      title: const Text(AppData.appTitle),
+      captionControls: const WindowButtons(),
+    );
+  }
 }
 
 class WindowButtons extends StatelessWidget {

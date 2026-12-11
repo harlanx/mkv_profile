@@ -258,11 +258,8 @@ class TasksScreenState extends ConsumerState<TasksScreen>
 
     if (themeMode == ThemeMode.dark ||
         (themeMode == ThemeMode.system &&
-            WidgetsBinding
-                .instance
-                .platformDispatcher
-                .platformBrightness
-                .isDark)) {
+            WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+                Brightness.dark)) {
       return TrinaGridConfiguration.dark(
         enableMoveHorizontalInEditing: false,
         style: TrinaGridStyleConfig.dark(

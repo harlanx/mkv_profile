@@ -217,18 +217,6 @@ class AppSettingsNotifier extends ChangeNotifier {
 
   void setThemeMode(ThemeMode themeMode) {
     this.themeMode = themeMode;
-    // For default window title bar
-    // switch (themeMode) {
-    //   case ThemeMode.system:
-    //     await windowManager.setBrightness(SystemTheme.isDarkMode ? Brightness.dark : Brightness.light);
-    //     break;
-    //   case ThemeMode.light:
-    //     await windowManager.setBrightness(Brightness.light);
-    //     break;
-    //   case ThemeMode.dark:
-    //     await windowManager.setBrightness(Brightness.dark);
-    //     break;
-    // }
     notifyListeners();
   }
 

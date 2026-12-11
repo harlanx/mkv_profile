@@ -1,6 +1,6 @@
-import 'package:fluent_ui/fluent_ui.dart';
+import 'package:fluent_ui/l10n/generated/fluent_localizations_en.dart';
 
-class FluentLocalizationFil extends FluentLocalizations {
+class FluentLocalizationFil extends FluentLocalizationsEn {
   FluentLocalizationFil([super.locale = 'fil']);
 
   @override
