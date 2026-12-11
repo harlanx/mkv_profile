@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-//import 'package:flutter/services.dart';
 
 import '../data/app_data.dart';
 import '../models/models.dart';
@@ -11,70 +10,161 @@ class MetadataScanner {
       '${AppData.exeDir.path}\\data\\flutter_assets\\assets\\mediainfo\\MediaInfo.exe';
 
   static bool active = false;
-  static late MediaInfoWrapper _miw;
+  static MediaInfoWrapper? _miw;
 
+  /// Loads the native MediaInfo library when available.
+  ///
+  /// The command-line executable remains available as a fallback if the
+  /// library cannot be loaded.
   static void load() {
-    // You can't hot restart with a loaded dll using DynamicLibrary.open unless it is unloaded which is why
-    // we implemented the unload for DynamicLibrary in extensions. You can still use CLI version when debugging.
-    // We're using the library version in production because it seems faster than the executable counterpart.
-    _miw = MediaInfoWrapper(dllPath: AppData.appSettings.mediaInfoPath);
+    if (_miw != null) return;
+
+    try {
+      _miw = MediaInfoWrapper(dllPath: AppData.appSettings.mediaInfoPath);
+    } catch (_) {
+      // The command-line version can still be used by [_readMediaInfoJson].
+      _miw = null;
+    }
   }
 
-  // We need to unload of the dll since it can be changed in the settings on runtime.
+  /// Releases the native library. Safe to call more than once.
   static void unload() {
-    _miw.close();
-    _miw.library.close();
+    final mediaInfo = _miw;
+    _miw = null;
+    if (mediaInfo == null) return;
+
+    try {
+      mediaInfo.close();
+    } finally {
+      mediaInfo.library.close();
+    }
   }
 
   static Future<MediaInfo> video(File file) async {
-    final mkvInfoJson =
-        await Process.run(AppData.appSettings.mkvMergePath, ['-J', file.path]);
+    _validateFilePath(file);
+    final mkvInfoJson = await Process.run(AppData.appSettings.mkvMergePath, [
+      '-J',
+      file.path,
+    ]);
+    final mkvOutput = _processOutput(
+      mkvInfoJson,
+      toolName: 'mkvmerge',
+      file: file,
+    );
 
-    final mkvInfo = MkvInfo.fromJson(mkvInfoJson.stdout);
-    // print(mkvInfoJson.stdout);
-
-    String? mediaInfoJson;
-    if (kReleaseMode) {
-      mediaInfoJson ??= _miw.getJsonInfo(file.path);
+    final MkvInfo mkvInfo;
+    try {
+      mkvInfo = MkvInfo.fromJson(mkvOutput);
+    } catch (error) {
+      throw FormatException(
+        'mkvmerge returned invalid metadata for "${file.path}": $error',
+      );
     }
 
-    // Fallback if library's inform doesn't work sometimes
-    mediaInfoJson ??= ((await Process.run(
-      _mediaInfoDebug,
-      ['--Language=raw', '--Complete', '--output=JSON', file.path],
-      stdoutEncoding: const Utf8Codec(),
-    ))
-        .stdout as String);
-    // await Clipboard.setData(ClipboardData(text: mediaInfoJson));
-    // print(mediaInfoJson);
-    return MediaInfo.fromJson(mediaInfoJson, mkvInfo);
+    final mediaInfoJson = await _readMediaInfoJson(file);
+    final MediaInfo result;
+    try {
+      result = MediaInfo.fromJson(mediaInfoJson, mkvInfo);
+    } catch (error) {
+      throw FormatException(
+        'MediaInfo returned invalid metadata for "${file.path}": $error',
+      );
+    }
+    if (result.videoInfo.isEmpty) {
+      throw StateError('No video track was found in "${file.path}".');
+    }
+    return result;
   }
 
   static Future<AudioInfo> audio(File file) async {
-    String? mediaInfoJson;
-    if (kReleaseMode) {
-      mediaInfoJson ??= _miw.getJsonInfo(file.path);
+    _validateFilePath(file);
+    final result = await _readMediaInfo(file);
+    if (result.audioInfo.isEmpty) {
+      throw StateError('No audio track was found in "${file.path}".');
     }
-
-    mediaInfoJson ??= ((await Process.run(_mediaInfoDebug,
-            ['--Language=raw', '--Complete', '--output=JSON', file.path]))
-        .stdout as String);
-
-    final result = MediaInfo.fromJson(mediaInfoJson, null);
     return result.audioInfo.first;
   }
 
   static Future<TextInfo> subtitle(File file) async {
-    String? mediaInfoJson;
+    _validateFilePath(file);
+    final result = await _readMediaInfo(file);
+    if (result.textInfo.isEmpty) {
+      throw StateError('No subtitle track was found in "${file.path}".');
+    }
+    return result.textInfo.first;
+  }
+
+  static Future<MediaInfo> _readMediaInfo(File file) async {
+    final json = await _readMediaInfoJson(file);
+    try {
+      return MediaInfo.fromJson(json, null);
+    } catch (error) {
+      throw FormatException(
+        'MediaInfo returned invalid metadata for "${file.path}": $error',
+      );
+    }
+  }
+
+  static Future<String> _readMediaInfoJson(File file) async {
+    Object? libraryError;
     if (kReleaseMode) {
-      mediaInfoJson ??= _miw.getJsonInfo(file.path);
+      try {
+        final json = _miw?.getJsonInfo(file.path);
+        if (json != null && json.trim().isNotEmpty) return json;
+      } catch (error) {
+        libraryError = error;
+      }
     }
 
-    mediaInfoJson ??= ((await Process.run(_mediaInfoDebug,
-            ['--Language=raw', '--Complete', '--output=JSON', file.path]))
-        .stdout as String);
+    try {
+      final result = await Process.run(_mediaInfoDebug, [
+        '--Language=raw',
+        '--Complete',
+        '--output=JSON',
+        file.path,
+      ], stdoutEncoding: const Utf8Codec());
+      final output = _processOutput(result, toolName: 'MediaInfo', file: file);
+      if (output.trim().isNotEmpty) return output;
+      throw StateError('MediaInfo returned empty output.');
+    } catch (error) {
+      final libraryDetail = libraryError == null
+          ? ''
+          : ' The native library also failed: $libraryError.';
+      throw StateError(
+        'Unable to read metadata for "${file.path}" using MediaInfo: '
+        '$error.$libraryDetail',
+      );
+    }
+  }
 
-    final result = MediaInfo.fromJson(mediaInfoJson, null);
-    return result.textInfo.first;
+  static String _processOutput(
+    ProcessResult result, {
+    required String toolName,
+    required File file,
+  }) {
+    final output = result.stdout?.toString() ?? '';
+    if (result.exitCode != 0) {
+      final error = result.stderr?.toString().trim();
+      throw ProcessException(
+        toolName,
+        [file.path],
+        error == null || error.isEmpty
+            ? 'Process exited with code ${result.exitCode}.'
+            : error,
+        result.exitCode,
+      );
+    }
+    if (output.trim().isEmpty) {
+      throw FormatException(
+        '$toolName returned empty output for "${file.path}".',
+      );
+    }
+    return output;
+  }
+
+  static void _validateFilePath(File file) {
+    if (file.path.trim().isEmpty) {
+      throw ArgumentError.value(file.path, 'file.path', 'Must not be empty.');
+    }
   }
 }

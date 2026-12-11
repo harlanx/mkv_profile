@@ -20,38 +20,39 @@ abstract class MediaInfo with _$MediaInfo {
   }) = _MediaInfo;
 
   factory MediaInfo.fromJson(String str, MkvInfo? mkvInfo) {
-    final Map<String, dynamic> json = jsonDecode(str)['media'];
+    final decoded = str.trim().isEmpty
+        ? const <String, dynamic>{}
+        : jsonDecode(str);
+    final root = _asMap(decoded);
+    final media = _asMap(root['media']);
+    final tracks = _asMapList(media['track']);
+    final general = tracks.firstWhere(
+      (track) => track['@type'] == 'General',
+      orElse: () => const <String, dynamic>{},
+    );
 
     return MediaInfo(
-      ref: json['@ref'],
-      generalInfo: GeneralInfo.fromJson(
-        json['track'].singleWhere((item) => item['@type'] == 'General'),
-      ),
-      videoInfo: List<VideoInfo>.from(
-        json['track']
-            .where((item) => item['@type'] == 'Video')
-            .map((e) => VideoInfo.fromJson(e, mkvInfo)),
-      ),
-      audioInfo: List<AudioInfo>.from(
-        json['track']
-            .where((item) => item['@type'] == 'Audio')
-            .map((e) => AudioInfo.fromJson(e, mkvInfo)),
-      ),
-      textInfo: List<TextInfo>.from(
-        json['track']
-            .where((item) => item['@type'] == 'Text')
-            .map((e) => TextInfo.fromJson(e, mkvInfo)),
-      ),
-      menuInfo: List<MenuInfo>.from(
-        json['track']
-            .where((item) => item['@type'] == 'Menu')
-            .map((e) => MenuInfo.fromJson(e)),
-      ),
-      attachmentInfo: mkvInfo != null
-          ? List<AttachmentInfo>.from(
-              mkvInfo.attachmentInfo.map((e) => AttachmentInfo.fromMkvInfo(e)),
-            )
-          : [],
+      ref: _string(media['@ref']),
+      generalInfo: GeneralInfo.fromJson(general),
+      videoInfo: tracks
+          .where((track) => track['@type'] == 'Video')
+          .map((track) => VideoInfo.fromJson(track, mkvInfo))
+          .toList(),
+      audioInfo: tracks
+          .where((track) => track['@type'] == 'Audio')
+          .map((track) => AudioInfo.fromJson(track, mkvInfo))
+          .toList(),
+      textInfo: tracks
+          .where((track) => track['@type'] == 'Text')
+          .map((track) => TextInfo.fromJson(track, mkvInfo))
+          .toList(),
+      menuInfo: tracks
+          .where((track) => track['@type'] == 'Menu')
+          .map(MenuInfo.fromJson)
+          .toList(),
+      attachmentInfo:
+          mkvInfo?.attachmentInfo.map(AttachmentInfo.fromMkvInfo).toList() ??
+          const [],
     );
   }
 }
@@ -66,13 +67,11 @@ abstract class GeneralInfo with _$GeneralInfo {
   }) = _GeneralInfo;
 
   factory GeneralInfo.fromJson(Map<String, dynamic> json) {
-    // print('General');
-
     return GeneralInfo(
-      title: json['Title'],
-      fileExtension: json['FileExtension'],
-      format: json['Format'],
-      fileSize: int.parse(json['FileSize']),
+      title: _optionalString(json['Title']),
+      fileExtension: _string(json['FileExtension']),
+      format: _string(json['Format']),
+      fileSize: _integer(json['FileSize']),
     );
   }
 }
@@ -103,30 +102,30 @@ class VideoInfo extends TrackProperties {
   final String encoding;
 
   factory VideoInfo.fromJson(Map<String, dynamic> json, MkvInfo? mkvInfo) {
-    final mkvVideoInfo = mkvInfo?.videoInfo.singleWhere(
-      (video) => video.id == int.parse(json['StreamOrder']),
-    );
-    // print('Video');
+    final id = _integer(json['StreamOrder']);
+    final mkvVideoInfo = _findTrack(mkvInfo?.videoInfo, id);
+    final format = _string(json['Format']);
 
     return VideoInfo(
-        id: int.parse(json['StreamOrder']),
-        uid: mkvVideoInfo?.uid,
-        format: json['Format'],
-        duration: double.parse(json['Duration']),
-        width: int.parse(json['Width']),
-        height: int.parse(json['Height']),
-        frameRate:
-            json['FrameRate'] ??
-            json['FrameRate_Original'] ??
-            json['FrameRate_Mode'],
-        streamSize: int.tryParse(json['StreamSize'].toString()),
-        encoding: json['Encoded_Library_Name'] ?? json['Format_Commercial'],
-        title: json['Title'],
+        id: id,
+        uid: mkvVideoInfo?.uid ?? id.toString(),
+        format: format,
+        duration: _decimal(json['Duration']),
+        width: _integer(json['Width']),
+        height: _integer(json['Height']),
+        frameRate: _string(
+          json['FrameRate'] ??
+              json['FrameRate_Original'] ??
+              json['FrameRate_Mode'],
+        ),
+        streamSize: _optionalInteger(json['StreamSize']),
+        encoding: _string(
+          json['Encoded_Library_Name'] ?? json['Format_Commercial'],
+          fallback: format,
+        ),
+        title: _optionalString(json['Title']),
       )
-      ..language = AppData.languageCodes.identifyByCode(
-        json['Language_String3'],
-        json['Language'],
-      )
+      ..language = _language(json)
       ..update(
         isEnabled: mkvVideoInfo?.enabledFlag ?? true,
         isDefault: mkvVideoInfo?.defaultFlag ?? false,
@@ -162,26 +161,20 @@ class AudioInfo extends TrackProperties {
   final int samplingRate;
 
   factory AudioInfo.fromJson(Map<String, dynamic> json, MkvInfo? mkvInfo) {
-    final mkvAudioInfo = mkvInfo?.audioInfo.singleWhere(
-      (audio) =>
-          audio.id == int.parse(json['StreamOrder'] ?? json['StreamKindID']),
-    );
-    // print('Audio');
+    final id = _integer(json['StreamOrder'] ?? json['StreamKindID']);
+    final mkvAudioInfo = _findTrack(mkvInfo?.audioInfo, id);
 
     return AudioInfo(
-        id: int.parse(json['StreamOrder'] ?? json['StreamKindID']),
-        uid: mkvAudioInfo?.uid,
-        format: json['Format'],
-        duration: double.parse(json['Duration']),
-        bitRate: int.tryParse(json['BitRate'].toString()),
-        channels: int.parse(json['Channels']),
-        samplingRate: int.parse(json['SamplingRate']),
-        title: json['Title'],
+        id: id,
+        uid: mkvAudioInfo?.uid ?? id.toString(),
+        format: _string(json['Format']),
+        duration: _decimal(json['Duration']),
+        bitRate: _optionalInteger(json['BitRate']),
+        channels: _integer(json['Channels']),
+        samplingRate: _integer(json['SamplingRate']),
+        title: _optionalString(json['Title']),
       )
-      ..language = AppData.languageCodes.identifyByCode(
-        json['Language_String3'],
-        json['Language'],
-      )
+      ..language = _language(json)
       ..update(
         isEnabled: mkvAudioInfo?.enabledFlag ?? true,
         isDefault: mkvAudioInfo?.defaultFlag ?? false,
@@ -209,22 +202,16 @@ class TextInfo extends TrackProperties {
   final String format;
 
   factory TextInfo.fromJson(Map<String, dynamic> json, MkvInfo? mkvInfo) {
-    final mkvTextInfo = mkvInfo?.textInfo.singleWhere(
-      (text) =>
-          text.id == int.parse(json['StreamOrder'] ?? json['StreamKindID']),
-    );
-    // print('Text');
+    final id = _integer(json['StreamOrder'] ?? json['StreamKindID']);
+    final mkvTextInfo = _findTrack(mkvInfo?.textInfo, id);
 
     return TextInfo(
-        id: int.parse(json['StreamOrder'] ?? json['StreamKindID']),
-        uid: mkvTextInfo?.uid,
-        format: json['Format'],
-        title: json['Title'],
+        id: id,
+        uid: mkvTextInfo?.uid ?? id.toString(),
+        format: _string(json['Format']),
+        title: _optionalString(json['Title']),
       )
-      ..language = AppData.languageCodes.identifyByCode(
-        json['Language_String3'],
-        json['Language'],
-      )
+      ..language = _language(json)
       ..update(
         isEnabled: mkvTextInfo?.enabledFlag ?? true,
         isDefault: mkvTextInfo?.defaultFlag ?? false,
@@ -248,18 +235,18 @@ abstract class MenuInfo with _$MenuInfo {
   }) = _MenuInfo;
 
   factory MenuInfo.fromJson(Map<String, dynamic> json) {
-    final Map<String, dynamic> rawChapters = json['extra'];
-    // Remove non chapter entries
-    rawChapters.removeWhere(
-      (key, value) => !RegExp(r'_\d{2}_\d{2}_\d{2}_\d{3}').hasMatch(key),
-    );
+    final rawChapters = _asMap(json['extra']);
+    final chapters = rawChapters.entries
+        .where((entry) => _chapterDurationPattern.hasMatch(entry.key))
+        .map(ChapterInfo.fromJson)
+        .toList();
+    final id = _integer(json['StreamOrder'] ?? json['StreamKindID']);
+
     return MenuInfo(
-      id: int.parse(json['StreamOrder'] ?? json['StreamKindID']),
-      uid: json.hashCode.toString(),
-      count: int.parse(json['Count']),
-      chapters: List<ChapterInfo>.from(
-        rawChapters.entries.map((e) => ChapterInfo.fromJson(e)),
-      ),
+      id: id,
+      uid: id.toString(),
+      count: _integer(json['Count'], fallback: chapters.length),
+      chapters: chapters,
     );
   }
 }
@@ -273,24 +260,19 @@ abstract class ChapterInfo with _$ChapterInfo {
 
   factory ChapterInfo.fromJson(MapEntry<String, dynamic> jsonEntry) {
     return ChapterInfo(
-      title: jsonEntry.value,
+      title: _string(jsonEntry.value),
       startsStamp: _parseDurationString(jsonEntry.key),
     );
   }
 
-  // static String _parseStringTitle(String inputString) {
-  //   final firstColonIndex = inputString.indexOf(':');
-  //   return inputString.substring(firstColonIndex + 1);
-  // }
-
   static Duration _parseDurationString(String inputString) {
-    final durations = inputString.substring(1).split('_');
-
+    final match = _chapterDurationPattern.firstMatch(inputString);
+    if (match == null) return Duration.zero;
     return Duration(
-      hours: int.parse(durations[0]),
-      minutes: int.parse(durations[1]),
-      seconds: int.parse(durations[2]),
-      milliseconds: int.parse(durations[3]),
+      hours: int.tryParse(match.group(1)!) ?? 0,
+      minutes: int.tryParse(match.group(2)!) ?? 0,
+      seconds: int.tryParse(match.group(3)!) ?? 0,
+      milliseconds: int.tryParse(match.group(4)!) ?? 0,
     );
   }
 }
@@ -315,3 +297,56 @@ abstract class AttachmentInfo with _$AttachmentInfo {
     );
   }
 }
+
+final _chapterDurationPattern = RegExp(r'(\d{2})_(\d{2})_(\d{2})_(\d{3})$');
+
+Map<String, dynamic> _asMap(Object? value) {
+  if (value is Map<String, dynamic>) return value;
+  if (value is Map) return Map<String, dynamic>.from(value);
+  return const <String, dynamic>{};
+}
+
+List<Map<String, dynamic>> _asMapList(Object? value) {
+  if (value is! List) return const [];
+  return value.whereType<Map>().map(_asMap).toList();
+}
+
+String _string(Object? value, {String fallback = ''}) {
+  if (value == null) return fallback;
+  final result = value.toString().trim();
+  return result.isEmpty ? fallback : result;
+}
+
+String? _optionalString(Object? value) {
+  final result = _string(value);
+  return result.isEmpty ? null : result;
+}
+
+int _integer(Object? value, {int fallback = 0}) =>
+    _optionalInteger(value) ?? fallback;
+
+int? _optionalInteger(Object? value) {
+  if (value is int) return value;
+  if (value is num) return value.isFinite ? value.toInt() : null;
+  return int.tryParse(value?.toString().trim() ?? '');
+}
+
+double _decimal(Object? value, {double fallback = 0}) {
+  if (value is num) return value.isFinite ? value.toDouble() : fallback;
+  final parsed = double.tryParse(value?.toString().trim() ?? '');
+  return parsed != null && parsed.isFinite ? parsed : fallback;
+}
+
+MkvTrackInfo? _findTrack(List<MkvTrackInfo>? tracks, int id) {
+  if (tracks == null) return null;
+  for (final track in tracks) {
+    if (track.id == id) return track;
+  }
+  return null;
+}
+
+LanguageCode _language(Map<String, dynamic> json) =>
+    AppData.languageCodes.identifyByCode(
+      _optionalString(json['Language_String3']),
+      _optionalString(json['Language']),
+    );
