@@ -1,3 +1,4 @@
+
 name: Build installer artifacts
 
 on:
@@ -51,29 +52,88 @@ jobs:
       - name: Create release build
         run: flutter build windows --release --obfuscate --split-debug-info=build/windows/runner/Outputs/symbols
 
-      - name: Prepare signing certificate
-        env:
-          CERTIFICATE: ${{ secrets.CERTIFICATE }}
+      - name: Generate signing certificate
         shell: pwsh
         run: |
-          if (-not $env:CERTIFICATE) {
-            throw 'The CERTIFICATE repository secret is not configured.'
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+
+          $openssl = "${env:ProgramFiles}\Git\usr\bin\openssl.exe"
+
+          if (-not (Test-Path $openssl)) {
+            $openssl = (Get-Command openssl -ErrorAction Stop).Source
           }
-          $certificatePath = Join-Path $env:RUNNER_TEMP 'CERTIFICATE.pfx'
-          [IO.File]::WriteAllBytes($certificatePath, [Convert]::FromBase64String($env:CERTIFICATE))
-          "CERTIFICATE_PATH=$certificatePath" >> $env:GITHUB_ENV
+
+          $certificateDir = Join-Path $env:RUNNER_TEMP 'signing'
+          New-Item -ItemType Directory -Path $certificateDir -Force | Out-Null
+
+          $keyPath = Join-Path $certificateDir 'mkvprofile.key'
+          $csrPath = Join-Path $certificateDir 'mkvprofile.csr'
+          $crtPath = Join-Path $certificateDir 'mkvprofile.crt'
+          $pfxPath = Join-Path $certificateDir 'CERTIFICATE.pfx'
+          $cerPath = Join-Path $certificateDir 'mkvprofile.cer'
+          $extPath = Join-Path $certificateDir 'extensions.cnf'
+
+          $subject = '/C=PH/ST=NuevaEcija/L=SanJose/O=harlanx/CN=harlanx/emailAddress=silan.harry@gmail.com'
+
+          $password = [Convert]::ToHexString(
+            [System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32)
+          )
+
+          Write-Output "::add-mask::$password"
+          $env:CERTIFICATE_PASSWORD = $password
+
+          @(
+            'basicConstraints=critical,CA:FALSE'
+            'keyUsage=critical,digitalSignature'
+            'extendedKeyUsage=codeSigning'
+            'subjectKeyIdentifier=hash'
+          ) | Set-Content -Path $extPath -Encoding ascii
+
+          # Generate RSA private key
+          & $openssl genrsa -out $keyPath 2048
+
+          # Generate certificate signing request
+          & $openssl req -new -key $keyPath -out $csrPath -subj $subject
+
+          # Generate self-signed code-signing certificate
+          & $openssl x509 -req -in $csrPath -signkey $keyPath -out $crtPath -days 3650 -sha256 -extfile $extPath
+
+          # Export password-protected PFX certificate
+          & $openssl pkcs12 -export -out $pfxPath -inkey $keyPath -in $crtPath -passout env:CERTIFICATE_PASSWORD
+
+          # Export public certificate for Windows users
+          & $openssl x509 -in $crtPath -outform DER -out $cerPath
+
+          # Set environment variables for subsequent steps
+          "CERTIFICATE_PATH=$pfxPath" >> $env:GITHUB_ENV
+          "CERTIFICATE_PASSWORD=$password" >> $env:GITHUB_ENV
+          "PUBLIC_CERTIFICATE_PATH=$cerPath" >> $env:GITHUB_ENV
+
+          $certificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($cerPath)
+          "CERTIFICATE_SUBJECT=$($certificate.Subject)" >> $env:GITHUB_ENV
+
+          # Remove unnecessary private key and temporary files
+          Remove-Item $keyPath, $csrPath, $crtPath, $extPath -Force
+
+          Write-Output 'Signing certificate generated successfully.'
 
       # The MSIX package includes the MSVC++ redistributables.
       - name: Create MSIX installer
         shell: pwsh
-        env:
-          CERTIFICATE_PASSWORD: ${{ secrets.CERTIFICATE_PASSWORD }}
         run: >-
           dart run msix:create --build-windows=false
           "--certificate-password=$env:CERTIFICATE_PASSWORD"
           "--certificate-path=$env:CERTIFICATE_PATH"
+          "--publisher=$env:CERTIFICATE_SUBJECT"
           --output-path=build/windows/runner/Outputs
           "--output-name=mkv_profile-$env:APP_VERSION-windows"
+
+      - name: Include public signing certificate
+        shell: pwsh
+        run: |
+          Copy-Item -Path $env:PUBLIC_CERTIFICATE_PATH `
+            -Destination 'build/windows/runner/Outputs/mkvprofile.cer'
 
       - name: Check and install MSVC++ redistributable
         shell: pwsh
@@ -114,3 +174,13 @@ jobs:
             build/windows/runner/Outputs/mkv_profile-${{ env.APP_VERSION }}-windows.zip
             build/windows/runner/Outputs/mkv_profile-${{ env.APP_VERSION }}-setup-windows.exe
             build/windows/runner/Outputs/mkv_profile-${{ env.APP_VERSION }}-windows.msix
+            build/windows/runner/Outputs/mkvprofile.cer
+
+      - name: Clean up signing certificate
+        if: always()
+        shell: pwsh
+        run: |
+          $certificateDir = Join-Path $env:RUNNER_TEMP 'signing'
+          if (Test-Path $certificateDir) {
+            Remove-Item $certificateDir -Recurse -Force
+          }
