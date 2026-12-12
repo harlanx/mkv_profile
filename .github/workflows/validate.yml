@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: flutter-actions/setup-flutter@v5
+      - uses: subosito/flutter-action@v2
         with:
           channel: stable
           version: '3.50.2'
@@ -46,7 +46,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: flutter-actions/setup-flutter@v5
+      - name: Install unzip
+        shell: pwsh
+        run: choco install unzip -y --no-progress
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
         with:
           channel: stable
           version: '3.50.2'

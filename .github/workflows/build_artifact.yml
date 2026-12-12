@@ -28,7 +28,12 @@ jobs:
         shell: pwsh
         run: Write-Output $env:APP_VERSION
 
-      - uses: subosito/flutter-action@v2
+      - name: Install unzip
+        shell: pwsh
+        run: choco install unzip -y --no-progress
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.2'
           channel: stable
