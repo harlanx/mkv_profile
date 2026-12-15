@@ -26,10 +26,219 @@ class MiscSection extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
-          children: [const ToolsTile(), AboutTile()],
+          children: [
+            const AiProviderSettingsTile(provider: AiProvider.gemini),
+            const AiProviderSettingsTile(provider: AiProvider.openAi),
+            const ToolsTile(),
+            AboutTile(),
+          ],
         ),
       ),
     );
+  }
+}
+
+class AiProviderSettingsTile extends StatefulWidget {
+  const AiProviderSettingsTile({super.key, required this.provider});
+
+  final AiProvider provider;
+
+  @override
+  State<AiProviderSettingsTile> createState() => _AiProviderSettingsTileState();
+}
+
+class _AiProviderSettingsTileState extends State<AiProviderSettingsTile> {
+  final _controller = TextEditingController();
+  bool _loading = true;
+  bool _saving = false;
+  bool _hasKey = false;
+  bool _showKey = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _readKey().then((key) {
+      if (!mounted) return;
+      _controller.text = key ?? '';
+      setState(() {
+        _hasKey = key?.isNotEmpty == true;
+        _loading = false;
+      });
+    });
+  }
+
+  Future<String?> _readKey() => switch (widget.provider) {
+    AiProvider.gemini => GeminiFileIdentifier.readApiKey(),
+    AiProvider.openAi => OpenAiFileIdentifier.readApiKey(),
+  };
+
+  Future<void> _saveKey(String value) => switch (widget.provider) {
+    AiProvider.gemini => GeminiFileIdentifier.saveApiKey(value),
+    AiProvider.openAi => OpenAiFileIdentifier.saveApiKey(value),
+  };
+
+  Future<void> _clearKey() => switch (widget.provider) {
+    AiProvider.gemini => GeminiFileIdentifier.clearApiKey(),
+    AiProvider.openAi => OpenAiFileIdentifier.clearApiKey(),
+  };
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    try {
+      await _saveKey(_controller.text);
+      if (!mounted) return;
+      setState(() {
+        _hasKey = _controller.text.trim().isNotEmpty;
+        _saving = false;
+      });
+      await displayInfoBar(
+        context,
+        builder: (context, close) => InfoBar(
+          title: Text(
+            _hasKey
+                ? AppLocalizations.of(context).apiKeySaved
+                : AppLocalizations.of(context).apiKeyRemoved,
+          ),
+          severity: InfoBarSeverity.success,
+          action: IconButton(
+            icon: const Icon(FluentIcons.clear),
+            onPressed: close,
+          ),
+        ),
+      );
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      await displayInfoBar(
+        context,
+        builder: (context, close) => InfoBar(
+          title: Text(error.toString()),
+          severity: InfoBarSeverity.error,
+          action: IconButton(
+            icon: const Icon(FluentIcons.clear),
+            onPressed: close,
+          ),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final isGemini = widget.provider == AiProvider.gemini;
+    return Expander(
+      leading: const Icon(FluentIcons.robot),
+      header: Text(
+        isGemini ? l10n.geminiSettingsTitle : l10n.openAiSettingsTitle,
+      ),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            isGemini
+                ? l10n.geminiSettingsDescription
+                : l10n.openAiSettingsDescription,
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: TextBox(
+                  controller: _controller,
+                  enabled: !_loading && !_saving,
+                  obscureText: !_showKey,
+                  placeholder: isGemini
+                      ? l10n.geminiApiKeyLabel
+                      : l10n.openAiApiKeyLabel,
+                  suffix: IconButton(
+                    icon: Icon(
+                      _showKey ? FluentIcons.hide : FluentIcons.red_eye,
+                    ),
+                    onPressed: () => setState(() => _showKey = !_showKey),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Button(
+                onPressed: _loading || _saving ? null : _save,
+                child: _saving || _loading
+                    ? const ProgressRing(strokeWidth: 2)
+                    : Text(l10n.saveApiKey),
+              ),
+              if (_hasKey) ...[
+                const SizedBox(width: 8),
+                Button(
+                  onPressed: _saving
+                      ? null
+                      : () {
+                          _controller.clear();
+                          _clearAndNotify();
+                        },
+                  child: Text(l10n.clearApiKey),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 8),
+          HyperlinkButton(
+            onPressed: () async {
+              final uri = Uri.parse(
+                isGemini
+                    ? 'https://aistudio.google.com/apikey'
+                    : 'https://platform.openai.com/api-keys',
+              );
+              if (await canLaunchUrl(uri)) await launchUrl(uri);
+            },
+            child: Text(isGemini ? l10n.getGeminiApiKey : l10n.getOpenAiApiKey),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _clearAndNotify() async {
+    setState(() => _saving = true);
+    try {
+      await _clearKey();
+      if (!mounted) return;
+      setState(() {
+        _hasKey = false;
+        _saving = false;
+      });
+      await displayInfoBar(
+        context,
+        builder: (context, close) => InfoBar(
+          title: Text(AppLocalizations.of(context).apiKeyRemoved),
+          severity: InfoBarSeverity.success,
+          action: IconButton(
+            icon: const Icon(FluentIcons.clear),
+            onPressed: close,
+          ),
+        ),
+      );
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      await displayInfoBar(
+        context,
+        builder: (context, close) => InfoBar(
+          title: Text(error.toString()),
+          severity: InfoBarSeverity.error,
+          action: IconButton(
+            icon: const Icon(FluentIcons.clear),
+            onPressed: close,
+          ),
+        ),
+      );
+    }
   }
 }
 

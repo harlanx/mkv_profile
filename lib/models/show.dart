@@ -66,8 +66,9 @@ class Video extends TrackProperties {
        super(title: mainFile.title);
 
   final File mainFile;
-  final int? season;
-  final int? episode;
+  int? season;
+  int? episode;
+  String? identifiedEpisodeTitle;
   String fileTitle;
   late final MediaInfo info;
   final List<EmbeddedTrack> embeddedAudios = [];

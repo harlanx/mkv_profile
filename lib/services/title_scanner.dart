@@ -24,7 +24,9 @@ class TitleScanner {
     for (var i in modifiers) {
       for (var j in i.replaceables) {
         fileTitle = fileTitle.replaceAll(
-            RegExp(j.regexSafe, caseSensitive: false), i.replacement);
+          RegExp(j.regexSafe, caseSensitive: false),
+          i.replacement,
+        );
       }
     }
 
@@ -39,15 +41,17 @@ class TitleScanner {
   /// Title scanner by replacing the matched strings using the list [UserProfile.modifiers]
   static String _episodeTitle(String source, List<TextModifier> modifiers) {
     var episodeTitle = '';
-    final possibleTitles = source
-        .split(RegExp(r'(?:E(?:pisode)?\.?\s?\d{2}|Episode(?:\s?\d{2})?)\b'));
+    final possibleTitles = source.split(
+      RegExp(r'(?:E(?:pisode)?\.?\s?\d{2}|Episode(?:\s?\d{2})?)\b'),
+    );
     if (possibleTitles.length >= 2) {
       episodeTitle = possibleTitles.last;
       for (var i in modifiers) {
         for (var j in i.replaceables) {
           episodeTitle = episodeTitle.replaceAll(
-              RegExp(j.regexSafe, caseSensitive: i.caseSensitive),
-              i.replacement);
+            RegExp(j.regexSafe, caseSensitive: i.caseSensitive),
+            i.replacement,
+          );
         }
       }
     }
@@ -90,8 +94,9 @@ class TitleScanner {
 
     final Map<String, String> formats = {};
     // Setting variable values
-    formats['%duration%'] =
-        Duration(milliseconds: (videoInfo.duration * 1000).toInt()).format();
+    formats['%duration%'] = Duration(
+      milliseconds: (videoInfo.duration * 1000).toInt(),
+    ).format();
     formats['%encoding%'] = videoInfo.encoding;
     formats['%frame_rate%'] = videoInfo.frameRate;
     formats['%height%'] = videoInfo.height.toString();
@@ -111,8 +116,10 @@ class TitleScanner {
           // Allows more than one same variable
           titleFormat = titleFormat.replaceAllMapped(pattern, (match) {
             final originalPlaceholder = match.group(0);
-            final replacedPlaceholder =
-                originalPlaceholder!.replaceAll(variable, value);
+            final replacedPlaceholder = originalPlaceholder!.replaceAll(
+              variable,
+              value,
+            );
             return replacedPlaceholder.replaceAll('%', '');
           });
           // Doesn't work with more than one same variable
@@ -147,8 +154,9 @@ class TitleScanner {
 
     final Map<String, String> formats = {};
     formats['%language%'] = video.language.cleanName;
-    formats['%duration%'] =
-        Duration(milliseconds: (videoInfo.duration * 1000).toInt()).format();
+    formats['%duration%'] = Duration(
+      milliseconds: (videoInfo.duration * 1000).toInt(),
+    ).format();
     formats['%encoding%'] = videoInfo.encoding;
     formats['%episode_number%'] =
         video.episode?.toString().padLeft(2, '0') ?? '';
@@ -159,7 +167,9 @@ class TitleScanner {
     formats['%size%'] = video.info.generalInfo.fileSize.formatByteSize();
     formats['%show_title%'] = showTitle;
     formats['%episode_title%'] =
-        _episodeTitle(video.mainFile.title, profile.modifiers);
+        video.identifiedEpisodeTitle?.isNotEmpty == true
+        ? video.identifiedEpisodeTitle!
+        : _episodeTitle(video.mainFile.title, profile.modifiers);
     formats['%width%'] = videoInfo.width.toString();
     formats['%year%'] = _year(video.mainFile.title);
 
@@ -172,8 +182,10 @@ class TitleScanner {
         } else {
           titleFormat = titleFormat.replaceAllMapped(pattern, (match) {
             final originalPlaceholder = match.group(0);
-            final replacedPlaceholder =
-                originalPlaceholder!.replaceAll(variable, value);
+            final replacedPlaceholder = originalPlaceholder!.replaceAll(
+              variable,
+              value,
+            );
             return replacedPlaceholder.replaceAll('%', '');
           });
         }
@@ -189,8 +201,9 @@ class TitleScanner {
     final bool isEmbedded = track is EmbeddedTrack;
 
     // Reflection is kinda bad in flutter so just use type casting to access property.
-    final AudioInfo trackInfo =
-        isEmbedded ? track.info : (track as AddedTrack).info;
+    final AudioInfo trackInfo = isEmbedded
+        ? track.info
+        : (track as AddedTrack).info;
 
     if (titleFormat.isEmpty) return trackInfo.title ?? '';
 
@@ -212,8 +225,10 @@ class TitleScanner {
         } else {
           titleFormat = titleFormat.replaceAllMapped(pattern, (match) {
             final originalPlaceholder = match.group(0);
-            final replacedPlaceholder =
-                originalPlaceholder!.replaceAll(variable, value);
+            final replacedPlaceholder = originalPlaceholder!.replaceAll(
+              variable,
+              value,
+            );
             return replacedPlaceholder.replaceAll('%', '');
           });
         }
@@ -228,8 +243,9 @@ class TitleScanner {
     final Map<String, String> formats = {};
     final bool isEmbedded = track is EmbeddedTrack;
 
-    final TextInfo trackInfo =
-        isEmbedded ? track.info : (track as AddedTrack).info;
+    final TextInfo trackInfo = isEmbedded
+        ? track.info
+        : (track as AddedTrack).info;
 
     if (titleFormat.isEmpty) return trackInfo.title ?? '';
 
@@ -248,8 +264,10 @@ class TitleScanner {
         } else {
           titleFormat = titleFormat.replaceAllMapped(pattern, (match) {
             final originalPlaceholder = match.group(0);
-            final replacedPlaceholder =
-                originalPlaceholder!.replaceAll(variable, value);
+            final replacedPlaceholder = originalPlaceholder!.replaceAll(
+              variable,
+              value,
+            );
             return replacedPlaceholder.replaceAll('%', '');
           });
         }

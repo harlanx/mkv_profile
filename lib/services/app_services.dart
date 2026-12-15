@@ -1,4 +1,8 @@
 export 'file_grouper.dart';
+export 'ai_file_identification.dart';
+export 'ai_provider.dart';
+export 'gemini_file_identifier.dart';
+export 'openai_file_identifier.dart';
 export 'mediainfo_wrapper.dart';
 export 'metadata_scanner.dart';
 export 'path_scanner.dart';

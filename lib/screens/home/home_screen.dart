@@ -8,10 +8,12 @@ import 'package:file_selector/file_selector.dart';
 
 import '../../data/app_data.dart';
 import '../../models/models.dart';
+import '../../services/app_services.dart';
 import '../../utilities/utilities.dart';
 import 'home_screen_menu.dart';
 import 'home_screen_dialogs.dart';
 import 'home_track_nodes.dart';
+import 'ai_suggestions_dialog.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -357,6 +359,7 @@ class MainNode extends ConsumerStatefulWidget {
 class _MainNodeState extends ConsumerState<MainNode> {
   final menuController = FlyoutController();
   final menuAttachKey = GlobalKey();
+  bool _identifying = false;
 
   @override
   void dispose() {
@@ -379,6 +382,103 @@ class _MainNodeState extends ConsumerState<MainNode> {
         notifier.refresh();
       }
     });
+  }
+
+  Future<void> _identifyWithAi(
+    ShowNotifier notifier,
+    AiProvider provider,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    setState(() => _identifying = true);
+    try {
+      final identification = switch (provider) {
+        AiProvider.gemini => await GeminiFileIdentifier.identify(notifier.show),
+        AiProvider.openAi => await OpenAiFileIdentifier.identify(notifier.show),
+      };
+      if (!mounted) return;
+      final review = await showDialog<AiReviewResult>(
+        context: context,
+        builder: (context) =>
+            AiSuggestionsDialog(identification: identification),
+      );
+      if (review == null || !mounted) return;
+
+      notifier.show.title = review.showTitle.isEmpty
+          ? notifier.show.title
+          : review.showTitle;
+      for (final suggestion in review.suggestions) {
+        final video = suggestion.video;
+        video.season = suggestion.season;
+        video.episode = suggestion.episode;
+        video.identifiedEpisodeTitle = suggestion.episodeTitle;
+      }
+
+      if (notifier.show is Series) {
+        final series = notifier.show as Series;
+        final previousSeasons = {
+          for (final season in series.seasons) season.number: season,
+        };
+        final groupedVideos = <int, List<Video>>{};
+        for (final video in series.allVideos) {
+          final seasonNumber = video.season ?? 1;
+          groupedVideos.putIfAbsent(seasonNumber, () => []).add(video);
+        }
+        final rebuiltSeasons = groupedVideos.keys.toList()..sort();
+        series.seasons
+          ..clear()
+          ..addAll([
+            for (final number in rebuiltSeasons)
+              Season(
+                  number: number,
+                  videos: groupedVideos[number]!
+                    ..sort((a, b) {
+                      final episodeCompare = (a.episode ?? 0).compareTo(
+                        b.episode ?? 0,
+                      );
+                      return episodeCompare != 0
+                          ? episodeCompare
+                          : compareNatural(a.mainFile.name, b.mainFile.name);
+                    }),
+                )
+                ..folderTitle =
+                    previousSeasons[number]?.folderTitle ??
+                    'Season ${number.toString().padLeft(2, '0')}',
+          ]);
+      }
+      final updatedVideos = notifier.show is Movie
+          ? [(notifier.show as Movie).video]
+          : (notifier.show as Series).allVideos;
+      for (final video in updatedVideos) {
+        video.fileTitle = TitleScanner.video(
+          notifier.show.title,
+          video,
+          notifier.profile,
+        );
+        video.title = video.fileTitle;
+      }
+      notifier.refresh();
+    } on Object catch (error) {
+      if (!mounted) return;
+      await displayInfoBar(
+        context,
+        builder: (context, close) => InfoBar(
+          title: Text(
+            error is StateError
+                ? provider == AiProvider.gemini
+                      ? l10n.geminiKeyRequired
+                      : l10n.openAiKeyRequired
+                : l10n.aiSuggestionFailed(error.toString()),
+          ),
+          severity: InfoBarSeverity.error,
+          action: IconButton(
+            icon: const Icon(FluentIcons.clear),
+            onPressed: close,
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _identifying = false);
+    }
   }
 
   @override
@@ -449,6 +549,47 @@ class _MainNodeState extends ConsumerState<MainNode> {
                 ],
               ),
             ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(
+            start: 4,
+            top: 4,
+            bottom: 8,
+          ),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final provider in AiProvider.values)
+                Button(
+                  onPressed: _identifying
+                      ? null
+                      : () => _identifyWithAi(notifier, provider),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_identifying) ...[
+                        const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: ProgressRing(strokeWidth: 2),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(l10n.identifyingFiles),
+                      ] else ...[
+                        const Icon(FluentIcons.robot),
+                        const SizedBox(width: 8),
+                        Text(
+                          provider == AiProvider.gemini
+                              ? l10n.identifyWithGemini
+                              : l10n.identifyWithOpenAi,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+            ],
           ),
         ),
         // Nodes

@@ -977,6 +977,174 @@ abstract class AppLocalizations {
   /// **'The files could not be grouped into a movie or series.'**
   String get scanNoCorrelation;
 
+  /// No description provided for @geminiSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gemini file identification'**
+  String get geminiSettingsTitle;
+
+  /// No description provided for @geminiSettingsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste your Gemini API key from Google AI Studio. The key is stored in Windows secure storage. Only file names and relative folder names are sent to Gemini; video contents are never uploaded.'**
+  String get geminiSettingsDescription;
+
+  /// No description provided for @geminiApiKeyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Gemini API key'**
+  String get geminiApiKeyLabel;
+
+  /// No description provided for @getGeminiApiKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Get a key from Google AI Studio'**
+  String get getGeminiApiKey;
+
+  /// No description provided for @saveApiKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Save key'**
+  String get saveApiKey;
+
+  /// No description provided for @clearApiKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove key'**
+  String get clearApiKey;
+
+  /// No description provided for @apiKeySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'API key saved.'**
+  String get apiKeySaved;
+
+  /// No description provided for @apiKeyRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'API key removed.'**
+  String get apiKeyRemoved;
+
+  /// No description provided for @identifyWithGemini.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest identification with Gemini'**
+  String get identifyWithGemini;
+
+  /// No description provided for @reviewGeminiSuggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Review Gemini suggestions'**
+  String get reviewGeminiSuggestions;
+
+  /// No description provided for @geminiReviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Review or edit each suggestion. Select the rows to apply. File names will not be changed.'**
+  String get geminiReviewHint;
+
+  /// No description provided for @identifiedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Movie or series title'**
+  String get identifiedTitle;
+
+  /// No description provided for @seasonNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Season'**
+  String get seasonNumber;
+
+  /// No description provided for @episodeNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Episode'**
+  String get episodeNumber;
+
+  /// No description provided for @episodeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Episode title'**
+  String get episodeTitle;
+
+  /// No description provided for @confidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Confidence'**
+  String get confidence;
+
+  /// No description provided for @applySelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply selected'**
+  String get applySelected;
+
+  /// No description provided for @selectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get selectAll;
+
+  /// No description provided for @identifyingFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking Gemini to identify files…'**
+  String get identifyingFiles;
+
+  /// No description provided for @geminiSuggestionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not get Gemini suggestions: {error}'**
+  String geminiSuggestionFailed(Object error);
+
+  /// No description provided for @geminiKeyRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a Gemini API key in Settings > Miscellaneous first.'**
+  String get geminiKeyRequired;
+
+  /// No description provided for @openAiSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenAI file identification'**
+  String get openAiSettingsTitle;
+
+  /// No description provided for @openAiSettingsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste your OpenAI API key. The key is stored in Windows secure storage. Only file names and relative folder names are sent to OpenAI; video contents are never uploaded.'**
+  String get openAiSettingsDescription;
+
+  /// No description provided for @openAiApiKeyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenAI API key'**
+  String get openAiApiKeyLabel;
+
+  /// No description provided for @getOpenAiApiKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Get a key from the OpenAI platform'**
+  String get getOpenAiApiKey;
+
+  /// No description provided for @identifyWithOpenAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest identification with OpenAI'**
+  String get identifyWithOpenAi;
+
+  /// No description provided for @openAiKeyRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an OpenAI API key in Settings > Miscellaneous first.'**
+  String get openAiKeyRequired;
+
+  /// No description provided for @aiSuggestionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not get AI suggestions: {error}'**
+  String aiSuggestionFailed(Object error);
+
   /// No description provided for @noSubtitlesForSeasons.
   ///
   /// In en, this message translates to:

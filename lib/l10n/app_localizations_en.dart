@@ -526,6 +526,99 @@ class AppLocalizationsEn extends AppLocalizations {
       'The files could not be grouped into a movie or series.';
 
   @override
+  String get geminiSettingsTitle => 'Gemini file identification';
+
+  @override
+  String get geminiSettingsDescription =>
+      'Paste your Gemini API key from Google AI Studio. The key is stored in Windows secure storage. Only file names and relative folder names are sent to Gemini; video contents are never uploaded.';
+
+  @override
+  String get geminiApiKeyLabel => 'Gemini API key';
+
+  @override
+  String get getGeminiApiKey => 'Get a key from Google AI Studio';
+
+  @override
+  String get saveApiKey => 'Save key';
+
+  @override
+  String get clearApiKey => 'Remove key';
+
+  @override
+  String get apiKeySaved => 'API key saved.';
+
+  @override
+  String get apiKeyRemoved => 'API key removed.';
+
+  @override
+  String get identifyWithGemini => 'Suggest identification with Gemini';
+
+  @override
+  String get reviewGeminiSuggestions => 'Review Gemini suggestions';
+
+  @override
+  String get geminiReviewHint =>
+      'Review or edit each suggestion. Select the rows to apply. File names will not be changed.';
+
+  @override
+  String get identifiedTitle => 'Movie or series title';
+
+  @override
+  String get seasonNumber => 'Season';
+
+  @override
+  String get episodeNumber => 'Episode';
+
+  @override
+  String get episodeTitle => 'Episode title';
+
+  @override
+  String get confidence => 'Confidence';
+
+  @override
+  String get applySelected => 'Apply selected';
+
+  @override
+  String get selectAll => 'Select all';
+
+  @override
+  String get identifyingFiles => 'Asking Gemini to identify files…';
+
+  @override
+  String geminiSuggestionFailed(Object error) {
+    return 'Could not get Gemini suggestions: $error';
+  }
+
+  @override
+  String get geminiKeyRequired =>
+      'Add a Gemini API key in Settings > Miscellaneous first.';
+
+  @override
+  String get openAiSettingsTitle => 'OpenAI file identification';
+
+  @override
+  String get openAiSettingsDescription =>
+      'Paste your OpenAI API key. The key is stored in Windows secure storage. Only file names and relative folder names are sent to OpenAI; video contents are never uploaded.';
+
+  @override
+  String get openAiApiKeyLabel => 'OpenAI API key';
+
+  @override
+  String get getOpenAiApiKey => 'Get a key from the OpenAI platform';
+
+  @override
+  String get identifyWithOpenAi => 'Suggest identification with OpenAI';
+
+  @override
+  String get openAiKeyRequired =>
+      'Add an OpenAI API key in Settings > Miscellaneous first.';
+
+  @override
+  String aiSuggestionFailed(Object error) {
+    return 'Could not get AI suggestions: $error';
+  }
+
+  @override
   String noSubtitlesForSeasons(String seasons) {
     return 'No subtitles were found for: $seasons';
   }

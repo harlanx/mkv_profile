@@ -533,6 +533,99 @@ class AppLocalizationsFil extends AppLocalizations {
       'Hindi mapangkat ang mga file bilang pelikula o serye.';
 
   @override
+  String get geminiSettingsTitle => 'Pagkilala ng file gamit ang Gemini';
+
+  @override
+  String get geminiSettingsDescription =>
+      'I-paste ang Gemini API key mula sa Google AI Studio. Naka-save ang key sa Windows secure storage. Mga pangalan ng file at kaugnay na pangalan ng folder lamang ang ipapadala sa Gemini; hindi ia-upload ang mga nilalaman ng video.';
+
+  @override
+  String get geminiApiKeyLabel => 'Gemini API key';
+
+  @override
+  String get getGeminiApiKey => 'Kumuha ng key sa Google AI Studio';
+
+  @override
+  String get saveApiKey => 'I-save ang key';
+
+  @override
+  String get clearApiKey => 'Alisin ang key';
+
+  @override
+  String get apiKeySaved => 'Nai-save na ang API key.';
+
+  @override
+  String get apiKeyRemoved => 'Inalis na ang API key.';
+
+  @override
+  String get identifyWithGemini => 'Magmungkahi ng pagkilala gamit ang Gemini';
+
+  @override
+  String get reviewGeminiSuggestions => 'Suriin ang mga mungkahi ng Gemini';
+
+  @override
+  String get geminiReviewHint =>
+      'Suriin o baguhin ang bawat mungkahi. Piliin ang mga row na ilalapat. Hindi papalitan ang mga pangalan ng file.';
+
+  @override
+  String get identifiedTitle => 'Pamagat ng pelikula o serye';
+
+  @override
+  String get seasonNumber => 'Season';
+
+  @override
+  String get episodeNumber => 'Episode';
+
+  @override
+  String get episodeTitle => 'Pamagat ng episode';
+
+  @override
+  String get confidence => 'Kumpiyansa';
+
+  @override
+  String get applySelected => 'Ilapat ang napili';
+
+  @override
+  String get selectAll => 'Piliin lahat';
+
+  @override
+  String get identifyingFiles => 'Pinapahanap kay Gemini ang mga file…';
+
+  @override
+  String geminiSuggestionFailed(Object error) {
+    return 'Hindi makakuha ng mungkahi mula sa Gemini: $error';
+  }
+
+  @override
+  String get geminiKeyRequired =>
+      'Magdagdag muna ng Gemini API key sa Settings > Miscellaneous.';
+
+  @override
+  String get openAiSettingsTitle => 'Pagkilala ng file gamit ang OpenAI';
+
+  @override
+  String get openAiSettingsDescription =>
+      'I-paste ang OpenAI API key. Naka-save ang key sa Windows secure storage. Mga pangalan ng file at kaugnay na pangalan ng folder lamang ang ipapadala sa OpenAI; hindi ia-upload ang mga nilalaman ng video.';
+
+  @override
+  String get openAiApiKeyLabel => 'OpenAI API key';
+
+  @override
+  String get getOpenAiApiKey => 'Kumuha ng key sa OpenAI platform';
+
+  @override
+  String get identifyWithOpenAi => 'Magmungkahi ng pagkilala gamit ang OpenAI';
+
+  @override
+  String get openAiKeyRequired =>
+      'Magdagdag muna ng OpenAI API key sa Settings > Miscellaneous.';
+
+  @override
+  String aiSuggestionFailed(Object error) {
+    return 'Hindi makakuha ng AI mungkahi: $error';
+  }
+
+  @override
   String noSubtitlesForSeasons(String seasons) {
     return 'Walang nahanap na subtitle para sa: $seasons';
   }
