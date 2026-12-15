@@ -14,13 +14,20 @@ class FluentAppBar extends StatelessWidget {
     final iconSize = FluentTheme.of(context).iconTheme.size;
     return TitleBar(
       height: 34,
-      icon: Image.asset(
-        'assets/icons/mkv_profile.png',
-        height: iconSize,
-        width: iconSize,
+      isBackButtonVisible: false,
+      icon: Padding(
+        padding: const EdgeInsetsDirectional.only(start: 16),
+        child: Image.asset(
+          'assets/icons/mkv_profile.png',
+          height: iconSize,
+          width: iconSize,
+        ),
       ),
       title: const Text(AppData.appTitle),
       captionControls: const WindowButtons(),
+      onDragStarted: () {
+        WindowManager.instance.getCurrent()?.startDragging();
+      },
     );
   }
 }
