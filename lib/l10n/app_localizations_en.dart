@@ -526,7 +526,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The files could not be grouped into a movie or series.';
 
   @override
-  String get geminiSettingsTitle => 'Gemini file identification';
+  String get geminiSettingsTitle => 'Gemini API Key';
 
   @override
   String get geminiSettingsDescription =>
@@ -594,7 +594,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Add a Gemini API key in Settings > Miscellaneous first.';
 
   @override
-  String get openAiSettingsTitle => 'OpenAI file identification';
+  String get openAiSettingsTitle => 'OpenAI API Key';
 
   @override
   String get openAiSettingsDescription =>

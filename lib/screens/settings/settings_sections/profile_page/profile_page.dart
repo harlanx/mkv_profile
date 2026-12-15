@@ -78,7 +78,10 @@ class ProfilePage extends StatelessWidget {
         titleBar: const FluentAppBar(),
         content: ProviderScope(
           overrides: [
-            currentUserProfileProvider.overrideWithValue(editProfile),
+            currentUserProfileProvider.overrideWith(
+              (ref) => editProfile,
+              disposeNotifier: false,
+            ),
           ],
           child: Consumer(
             builder: (context, ref, child) {

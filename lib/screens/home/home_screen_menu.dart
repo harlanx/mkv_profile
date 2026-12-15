@@ -61,8 +61,9 @@ class HomeScreenMenuBar extends ConsumerWidget {
               if (selectedID.value != null)
                 ProviderScope(
                   overrides: [
-                    currentShowProvider.overrideWithValue(
-                      shows.items[selectedID.value]!,
+                    currentShowProvider.overrideWith(
+                      (ref) => shows.items[selectedID.value]!,
+                      disposeNotifier: false,
                     ),
                   ],
                   child: Consumer(

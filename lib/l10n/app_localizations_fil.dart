@@ -533,7 +533,7 @@ class AppLocalizationsFil extends AppLocalizations {
       'Hindi mapangkat ang mga file bilang pelikula o serye.';
 
   @override
-  String get geminiSettingsTitle => 'Pagkilala ng file gamit ang Gemini';
+  String get geminiSettingsTitle => 'Gemini API Key';
 
   @override
   String get geminiSettingsDescription =>
@@ -601,7 +601,7 @@ class AppLocalizationsFil extends AppLocalizations {
       'Magdagdag muna ng Gemini API key sa Settings > Miscellaneous.';
 
   @override
-  String get openAiSettingsTitle => 'Pagkilala ng file gamit ang OpenAI';
+  String get openAiSettingsTitle => 'OpenAI API Key';
 
   @override
   String get openAiSettingsDescription =>

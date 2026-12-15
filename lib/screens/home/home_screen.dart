@@ -341,7 +341,12 @@ class InfoPanel extends ConsumerWidget {
         final notifier = ref.read(showListProvider).items[id]!;
         return ProviderScope(
           key: ObjectKey(notifier),
-          overrides: [currentShowProvider.overrideWithValue(notifier)],
+          overrides: [
+            currentShowProvider.overrideWith(
+              (ref) => notifier,
+              disposeNotifier: false,
+            ),
+          ],
           child: const MainNode(),
         );
       },

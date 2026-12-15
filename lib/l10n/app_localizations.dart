@@ -980,7 +980,7 @@ abstract class AppLocalizations {
   /// No description provided for @geminiSettingsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Gemini file identification'**
+  /// **'Gemini API Key'**
   String get geminiSettingsTitle;
 
   /// No description provided for @geminiSettingsDescription.
@@ -1106,7 +1106,7 @@ abstract class AppLocalizations {
   /// No description provided for @openAiSettingsTitle.
   ///
   /// In en, this message translates to:
-  /// **'OpenAI file identification'**
+  /// **'OpenAI API Key'**
   String get openAiSettingsTitle;
 
   /// No description provided for @openAiSettingsDescription.
