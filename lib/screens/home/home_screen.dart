@@ -404,6 +404,10 @@ class _MainNodeState extends ConsumerState<MainNode> {
       );
       if (review == null || !mounted) return;
 
+      notifier.show.identifiedTitle = review.showTitle.isEmpty
+          ? null
+          : review.showTitle;
+      notifier.show.identifiedYear = review.year.isEmpty ? null : review.year;
       notifier.show.title = review.showTitle.isEmpty
           ? notifier.show.title
           : review.showTitle;
@@ -459,6 +463,7 @@ class _MainNodeState extends ConsumerState<MainNode> {
           ? [(notifier.show as Movie).video]
           : (notifier.show as Series).allVideos;
       for (final video in updatedVideos) {
+        video.identifiedYear = review.year.isEmpty ? null : review.year;
         video.fileTitle = TitleScanner.video(
           notifier.show.title,
           video,

@@ -26,6 +26,8 @@ abstract class Show {
   Show({required this.directory}) : title = directory.name;
 
   String title;
+  String? identifiedTitle;
+  String? identifiedYear;
   final Directory directory;
 }
 
@@ -69,6 +71,7 @@ class Video extends TrackProperties {
   int? season;
   int? episode;
   String? identifiedEpisodeTitle;
+  String? identifiedYear;
   String fileTitle;
   late final MediaInfo info;
   final List<EmbeddedTrack> embeddedAudios = [];

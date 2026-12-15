@@ -49,6 +49,9 @@ class OpenAiFileIdentifier {
             'model': _model,
             'store': false,
             'max_output_tokens': 4096,
+            'tools': [
+              {'type': 'web_search'},
+            ],
             'input': [
               {
                 'role': 'system',
@@ -56,12 +59,14 @@ class OpenAiFileIdentifier {
                   {
                     'type': 'input_text',
                     'text':
-                        'Identify movie or TV episode filenames. Infer the '
-                        'series/movie title, season, episode number and episode '
-                        'title from the supplied filenames and relative folders. '
-                        'Do not invent details when uncertain: use null for '
-                        'unknown season/episode and an empty string for unknown '
-                        'episode title. Keep every input id exactly once.',
+                        'Identify the movie or TV series and its files. Use '
+                        'web search to verify public metadata such as the '
+                        'canonical title, release year, season/episode numbers, '
+                        'and episode titles. Treat filenames and folders as '
+                        'clues, and do not guess. Technical media properties '
+                        'and track properties are not requested. Use null for '
+                        'unknown numbers and an empty string for unknown text. '
+                        'Keep every input id exactly once.',
                   },
                 ],
               },
@@ -89,6 +94,7 @@ class OpenAiFileIdentifier {
                   'additionalProperties': false,
                   'properties': {
                     'showTitle': {'type': 'string'},
+                    'year': {'type': 'string'},
                     'items': {
                       'type': 'array',
                       'items': {
@@ -121,7 +127,7 @@ class OpenAiFileIdentifier {
                       },
                     },
                   },
-                  'required': ['showTitle', 'items'],
+                  'required': ['showTitle', 'year', 'items'],
                 },
               },
             },
@@ -194,12 +200,18 @@ class OpenAiFileIdentifier {
       showTitle: result['showTitle'] is String
           ? (result['showTitle'] as String).trim()
           : '',
+      year: _validYear(result['year']),
       suggestions: suggestions,
     );
   }
 
   static int? _positiveOrNull(Object? value) =>
       value is int && value > 0 ? value : null;
+
+  static String _validYear(Object? value) =>
+      value is String && RegExp(r'^\d{4}$').hasMatch(value.trim())
+      ? value.trim()
+      : '';
 
   static String _errorMessage(String body) {
     try {

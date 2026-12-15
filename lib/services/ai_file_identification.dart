@@ -3,10 +3,12 @@ import '../models/models.dart';
 class AiFileIdentification {
   const AiFileIdentification({
     required this.showTitle,
+    required this.year,
     required this.suggestions,
   });
 
   final String showTitle;
+  final String year;
   final List<AiFileSuggestion> suggestions;
 }
 

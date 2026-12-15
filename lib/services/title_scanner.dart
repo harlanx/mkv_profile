@@ -77,7 +77,7 @@ class TitleScanner {
   static String show(InputBasic input) {
     final profile = input.profile;
     final show = input.show;
-    final rawTitle = _sourceTitle(show, profile);
+    final rawTitle = show.identifiedTitle ?? _sourceTitle(show, profile);
     String titleFormat = profile.showTitleFormat;
 
     if (titleFormat.isEmpty) return rawTitle;
@@ -103,7 +103,7 @@ class TitleScanner {
     formats['%size%'] = info.generalInfo.fileSize.formatByteSize();
     formats['%show_title%'] = _showTitle(rawTitle, profile.modifiers);
     formats['%width%'] = videoInfo.width.toString();
-    formats['%year%'] = _year(rawTitle);
+    formats['%year%'] = show.identifiedYear ?? _year(rawTitle);
 
     // Applying variable values
     formats.forEach((key, value) {
@@ -171,7 +171,7 @@ class TitleScanner {
         ? video.identifiedEpisodeTitle!
         : _episodeTitle(video.mainFile.title, profile.modifiers);
     formats['%width%'] = videoInfo.width.toString();
-    formats['%year%'] = _year(video.mainFile.title);
+    formats['%year%'] = video.identifiedYear ?? _year(video.mainFile.title);
 
     formats.forEach((key, value) {
       final variable = key.replaceAll('%', '');

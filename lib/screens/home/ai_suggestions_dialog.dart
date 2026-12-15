@@ -19,6 +19,7 @@ class _AiSuggestionsDialogState extends State<AiSuggestionsDialog> {
   late final _showTitle = TextEditingController(
     text: widget.identification.showTitle,
   );
+  late final _year = TextEditingController(text: widget.identification.year);
   late final _rows = widget.identification.suggestions
       .map(_SuggestionRow.new)
       .toList();
@@ -27,6 +28,7 @@ class _AiSuggestionsDialogState extends State<AiSuggestionsDialog> {
   @override
   void dispose() {
     _showTitle.dispose();
+    _year.dispose();
     for (final row in _rows) {
       row.dispose();
     }
@@ -47,6 +49,15 @@ class _AiSuggestionsDialogState extends State<AiSuggestionsDialog> {
           InfoLabel(
             label: l10n.identifiedTitle,
             child: TextBox(controller: _showTitle),
+          ),
+          const SizedBox(height: 8),
+          InfoLabel(
+            label: 'Year',
+            child: TextBox(
+              controller: _year,
+              placeholder: '—',
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            ),
           ),
           const SizedBox(height: 12),
           Row(
@@ -168,6 +179,7 @@ class _AiSuggestionsDialogState extends State<AiSuggestionsDialog> {
 
   AiReviewResult _buildResult() => AiReviewResult(
     showTitle: _showTitle.text.trim(),
+    year: _year.text.trim(),
     suggestions: [
       for (final row in _rows)
         if (row.selected)
@@ -204,8 +216,13 @@ class _SuggestionRow {
 }
 
 class AiReviewResult {
-  const AiReviewResult({required this.showTitle, required this.suggestions});
+  const AiReviewResult({
+    required this.showTitle,
+    required this.year,
+    required this.suggestions,
+  });
 
   final String showTitle;
+  final String year;
   final List<AiFileSuggestion> suggestions;
 }

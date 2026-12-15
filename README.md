@@ -140,6 +140,8 @@ otherwise if empty, will return  `Tom Clancy's Jack Ryan - S01E01`
 - **Audio:** Variables specified in the *Audio* title format will be replaced with the corresponding data.
 - **Subtitle:** Variables specified in the *Subtitle* title format will be replaced with the corresponding data.
 
+When using AI identification, the selected provider searches for public title metadata and suggests the canonical title, release year, season and episode numbers, and episode names for review. Media-specific values such as duration, encoding, frame rate, dimensions, size, audio/subtitle languages, and track flags continue to come from the existing file and track scanners.
+
 ## Language Scanning
 - **Embedded:** Uses language code tag, if the tag is *Undetermined* it will scan the track title to match a language.
 - **Added:** Scans the file title to match a language.
