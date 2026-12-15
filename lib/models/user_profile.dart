@@ -26,6 +26,7 @@ class UserProfile extends ChangeNotifier {
     this.defaultFlagOrder = const [],
     this.modifiers = const [],
     this.useFolderName = true,
+    this.aiProvider = '',
   });
 
   static const List<String> showTitleVars = [
@@ -203,6 +204,9 @@ class UserProfile extends ChangeNotifier {
   List<String> defaultFlagOrder;
   List<TextModifier> modifiers;
   bool useFolderName;
+  // Empty for regular muxing profiles. Provider profiles keep this stable even
+  // when users rename them, and it is preserved by profile JSON import/export.
+  String aiProvider;
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
     return _$UserProfileFromJson(json);
@@ -229,6 +233,7 @@ class UserProfile extends ChangeNotifier {
     List<String>? defaultFlagOrder,
     List<TextModifier>? modifiers,
     bool? useFolderName,
+    String? aiProvider,
   }) => UserProfile(
     name: name ?? this.name,
     id: id ?? this.id,
@@ -252,6 +257,7 @@ class UserProfile extends ChangeNotifier {
         modifiers ??
         this.modifiers.map((modifier) => modifier.copyWith()).toList(),
     useFolderName: useFolderName ?? this.useFolderName,
+    aiProvider: aiProvider ?? this.aiProvider,
   );
 
   void update({
@@ -406,6 +412,7 @@ class UserProfile extends ChangeNotifier {
     defaultFlagOrder,
     modifiers,
     useFolderName,
+    aiProvider,
   ];
 
   @override

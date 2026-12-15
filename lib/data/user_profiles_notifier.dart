@@ -66,6 +66,56 @@ class UserProfilesNotifier extends ChangeNotifier {
         }
       }
     }
+    _ensureAiProfiles();
+  }
+
+  void _ensureAiProfiles() {
+    const providers = {'gemini': 'Gemini', 'openAi': 'OpenAI'};
+    for (final entry in providers.entries) {
+      final provider = entry.key;
+      final providerName = entry.value;
+
+      // Older versions used one profile per provider. Keep its custom
+      // settings and infer which media type it was last used for.
+      final legacy = _items.values.where(
+        (profile) =>
+            profile.aiProvider == provider ||
+            (profile.aiProvider.isEmpty && profile.name == providerName),
+      );
+      final legacyProfile = legacy.isEmpty ? null : legacy.first;
+      final legacyMediaType = legacyProfile == null
+          ? null
+          : legacyProfile.videoTitleFormat.contains('season_number') ||
+                legacyProfile.videoTitleFormat.contains('episode_number')
+          ? 'series'
+          : 'movie';
+      if (legacyProfile != null) {
+        legacyProfile.aiProvider = '${provider}_$legacyMediaType';
+        if (legacyProfile.name == providerName) {
+          legacyProfile.name =
+              '$providerName (${legacyMediaType == 'movie' ? 'Movie' : 'Series'})';
+        }
+      }
+
+      for (final mediaType in ['movie', 'series']) {
+        final providerId = '${provider}_$mediaType';
+        if (_items.values.any((profile) => profile.aiProvider == providerId)) {
+          continue;
+        }
+
+        final defaults = _items[mediaType == 'movie' ? 1 : 2]!;
+        var id = 3;
+        while (_items.containsKey(id)) {
+          id++;
+        }
+        _items[id] = defaults.copyWith(
+          id: id,
+          name: '$providerName (${mediaType == 'movie' ? 'Movie' : 'Series'})',
+          isDefault: false,
+          aiProvider: providerId,
+        );
+      }
+    }
   }
 
   Future<void> save() async {
@@ -93,6 +143,7 @@ class UserProfilesNotifier extends ChangeNotifier {
         _items[profile.id] = profile;
       }
     }
+    _ensureAiProfiles();
     notifyListeners();
   }
 
@@ -125,6 +176,7 @@ class UserProfilesNotifier extends ChangeNotifier {
   }
 
   void remove(int id) {
+    if (_items[id]?.aiProvider.isNotEmpty == true) return;
     _items.remove(id);
     notifyListeners();
   }

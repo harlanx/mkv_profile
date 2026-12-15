@@ -22,6 +22,7 @@ class ProfilePage extends StatelessWidget {
       editProfile = sourceProfile.copyWith(
         name: 'My New Profile',
         isDefault: false,
+        aiProvider: '',
       );
     } else {
       // This is for editing existing profiles.

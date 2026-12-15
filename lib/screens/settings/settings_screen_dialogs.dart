@@ -17,28 +17,35 @@ class CreateProfileDialog extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
 
     return ContentDialog(
+      constraints: const BoxConstraints(maxWidth: 368),
       title: Text(l10n.createNewProfile),
-      content: ValueListenableBuilder<int>(
-        valueListenable: selected,
-        builder: (context, value, _) {
-          return Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('${l10n.template}: '),
-              ComboBox<int>(
-                value: value,
-                onChanged: (choice) {
-                  if (choice != null) selected.value = choice;
-                },
-                items: List.from(
-                  templates.map(
-                    (e) => ComboBoxItem(value: e.id, child: Text(e.name)),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ValueListenableBuilder<int>(
+            valueListenable: selected,
+            builder: (context, value, _) {
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('${l10n.template}: '),
+                  ComboBox<int>(
+                    value: value,
+                    popupConstraints: const BoxConstraints(maxHeight: 240),
+                    onChanged: (choice) {
+                      if (choice != null) selected.value = choice;
+                    },
+                    items: List.from(
+                      templates.map(
+                        (e) => ComboBoxItem(value: e.id, child: Text(e.name)),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-            ],
-          );
-        },
+                ],
+              );
+            },
+          ),
+        ],
       ),
       actions: [
         Button(

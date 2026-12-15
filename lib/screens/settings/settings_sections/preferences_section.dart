@@ -282,6 +282,7 @@ class PreferencesSection extends ConsumerWidget {
                 children: List.from(
                   profiles.items.values.map((p) {
                     final isDefault = p.isDefault;
+                    final canDelete = !isDefault && p.aiProvider.isEmpty;
                     return Card(
                       padding: const EdgeInsets.only(left: 8.0, right: 4.0),
                       borderRadius: BorderRadius.circular(4),
@@ -316,7 +317,7 @@ class PreferencesSection extends ConsumerWidget {
                               message: l10n.remove,
                               child: IconButton(
                                 icon: const Icon(FluentIcons.delete),
-                                onPressed: !isDefault
+                                onPressed: canDelete
                                     ? () async {
                                         await showDialog<bool>(
                                           context: context,

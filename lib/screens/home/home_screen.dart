@@ -451,7 +451,7 @@ class _MainNodeState extends ConsumerState<MainNode> {
           ]);
       }
 
-      final aiProfile = _profileForAi(provider, notifier.profile, isMovie);
+      final aiProfile = _profileForAi(provider, isMovie);
       notifier.updateProfile(aiProfile, preserveTrackSettings: true);
       // Profile preview derives the show title from the original folder or
       // filename. Keep the title the user accepted from the AI instead.
@@ -496,27 +496,25 @@ class _MainNodeState extends ConsumerState<MainNode> {
     }
   }
 
-  UserProfile _profileForAi(
-    AiProvider provider,
-    UserProfile currentProfile,
-    bool isMovie,
-  ) {
-    final name = switch (provider) {
-      AiProvider.gemini => 'Gemini',
-      AiProvider.openAi => 'OpenAI',
+  UserProfile _profileForAi(AiProvider provider, bool isMovie) {
+    final providerKey = switch (provider) {
+      AiProvider.gemini => 'gemini',
+      AiProvider.openAi => 'openAi',
     };
+    final mediaType = isMovie ? 'movie' : 'series';
+    final profileKey = '${providerKey}_$mediaType';
     final profiles = AppData.profiles.items;
-    final existing = profiles.values.where((profile) => profile.name == name);
+    final existing = profiles.values.where(
+      (profile) => profile.aiProvider == profileKey,
+    );
     if (existing.isNotEmpty) return existing.first;
 
-    final profile = currentProfile.copyWith(
-      name: name,
+    final defaultProfile = profiles[isMovie ? 1 : 2]!;
+    final profile = defaultProfile.copyWith(
+      name:
+          '${provider == AiProvider.gemini ? 'Gemini' : 'OpenAI'} (${isMovie ? 'Movie' : 'Series'})',
       isDefault: false,
-      videoTitleFormat: currentProfile.videoTitleFormat.isNotEmpty
-          ? currentProfile.videoTitleFormat
-          : isMovie
-          ? '%show_title%'
-          : '%show_title% - Sseason_number%Eepisode_number% - episode_title%',
+      aiProvider: profileKey,
     );
     AppData.profiles.addNew(profile);
     return profile;

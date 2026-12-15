@@ -41,6 +41,7 @@ UserProfile _$UserProfileFromJson(Map<String, dynamic> json) => UserProfile(
           .toList() ??
       const [],
   useFolderName: json['useFolderName'] as bool? ?? true,
+  aiProvider: json['aiProvider'] as String? ?? '',
 );
 
 Map<String, dynamic> _$UserProfileToJson(UserProfile instance) =>
@@ -63,6 +64,7 @@ Map<String, dynamic> _$UserProfileToJson(UserProfile instance) =>
       'defaultFlagOrder': instance.defaultFlagOrder,
       'modifiers': instance.modifiers,
       'useFolderName': instance.useFolderName,
+      'aiProvider': instance.aiProvider,
     };
 
 TextModifier _$TextModifierFromJson(Map<String, dynamic> json) => TextModifier(
