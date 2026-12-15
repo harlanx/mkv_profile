@@ -19,6 +19,7 @@ class TasksScreenState extends ConsumerState<TasksScreen>
     with WidgetsBindingObserver {
   late final tasks = AppData.tasks;
   late final TrinaGridStateManager _manager;
+  bool _gridLoaded = false;
   final List<TrinaColumn> _columns = [];
   final List<TrinaRow> _rows = [];
 
@@ -53,6 +54,14 @@ class TasksScreenState extends ConsumerState<TasksScreen>
   @override
   Widget build(BuildContext context) {
     ref.watch(taskListProvider);
+    ref.listen(taskListProvider.select((tasks) => tasks.itemsRevision), (
+      previous,
+      next,
+    ) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _gridLoaded) fetchData();
+      });
+    });
     final l10n = AppLocalizations.of(context);
 
     return ScaffoldPage(
@@ -108,6 +117,7 @@ class TasksScreenState extends ConsumerState<TasksScreen>
             rows: _rows,
             onLoaded: (event) {
               _manager = event.stateManager;
+              _gridLoaded = true;
             },
             onRowChecked: (event) {
               if (event.row != null && event.rowIdx != null) {
@@ -179,11 +189,14 @@ class TasksScreenState extends ConsumerState<TasksScreen>
         renderer: (rendererContext) {
           final int id = rendererContext.cell.value;
           final tn = tasks.items[id]!;
-          return Text(
-            tn.profile.name,
-            maxLines: 1,
-            softWrap: false,
-            overflow: TextOverflow.fade,
+          return ListenableBuilder(
+            listenable: tn,
+            builder: (context, child) => Text(
+              tn.profile.name,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.fade,
+            ),
           );
         },
       ),
@@ -203,21 +216,16 @@ class TasksScreenState extends ConsumerState<TasksScreen>
         renderer: (rendererContext) {
           final int id = rendererContext.cell.value;
           final task = tasks.items[id]!;
-          return ProviderScope(
-            overrides: [currentTaskProvider.overrideWithValue(task)],
-            child: Consumer(
-              builder: (context, ref, child) {
-                final tn = ref.watch(currentTaskProvider);
-                return Align(
-                  alignment: AlignmentDirectional.center,
-                  child: Text(
-                    '${tn.progress.toStringAsFixed(2)}%',
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.fade,
-                  ),
-                );
-              },
+          return ListenableBuilder(
+            listenable: task,
+            builder: (context, child) => Align(
+              alignment: AlignmentDirectional.center,
+              child: Text(
+                '${task.progress.toStringAsFixed(2)}%',
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.fade,
+              ),
             ),
           );
         },

@@ -37,12 +37,12 @@ class MainScreen extends ConsumerWidget {
             infoBadge: Consumer(
               builder: (context, ref, child) {
                 final items = ref.watch(
-                  taskListProvider.select((tasks) => tasks.items),
+                  taskListProvider.select((tasks) => tasks.items.length),
                 );
-                if (items.isEmpty) {
+                if (items == 0) {
                   return const SizedBox.shrink();
                 } else {
-                  return InfoBadge(source: Text('${items.length}'));
+                  return InfoBadge(source: Text('$items'));
                 }
               },
             ),

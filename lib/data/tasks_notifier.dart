@@ -39,8 +39,10 @@ class TaskListNotifier extends ChangeNotifier {
   final Map<int, TaskNotifier> _items = {};
   final Set<int> _selected = {};
   int _nextId = 0;
+  int _itemsRevision = 0;
   Set<int> get selected => _selected;
   Map<int, TaskNotifier> get items => _items;
+  int get itemsRevision => _itemsRevision;
   bool active = false;
 
   void updateStatus(bool value) {
@@ -51,14 +53,19 @@ class TaskListNotifier extends ChangeNotifier {
 
   void add(ShowNotifier show) {
     _items[_nextId++] = TaskNotifier(show.show, show.profile);
+    _itemsRevision++;
     notifyListeners();
   }
 
   void remove(Iterable<int> keys) {
     _selected.removeAll(keys);
 
+    var changed = false;
     for (var key in keys) {
-      _items.remove(key);
+      changed = _items.remove(key) != null || changed;
+    }
+    if (changed) {
+      _itemsRevision++;
     }
     notifyListeners();
   }
