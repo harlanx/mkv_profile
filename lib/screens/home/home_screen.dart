@@ -359,7 +359,7 @@ class MainNode extends ConsumerStatefulWidget {
 class _MainNodeState extends ConsumerState<MainNode> {
   final menuController = FlyoutController();
   final menuAttachKey = GlobalKey();
-  bool _identifying = false;
+  AiProvider? _identifyingProvider;
 
   @override
   void dispose() {
@@ -389,7 +389,8 @@ class _MainNodeState extends ConsumerState<MainNode> {
     AiProvider provider,
   ) async {
     final l10n = AppLocalizations.of(context);
-    setState(() => _identifying = true);
+    final isMovie = notifier.show is Movie;
+    setState(() => _identifyingProvider = provider);
     try {
       final identification = switch (provider) {
         AiProvider.gemini => await GeminiFileIdentifier.identify(notifier.show),
@@ -445,6 +446,15 @@ class _MainNodeState extends ConsumerState<MainNode> {
                     'Season ${number.toString().padLeft(2, '0')}',
           ]);
       }
+
+      final aiProfile = _profileForAi(provider, notifier.profile, isMovie);
+      notifier.updateProfile(aiProfile, preserveTrackSettings: true);
+      // Profile preview derives the show title from the original folder or
+      // filename. Keep the title the user accepted from the AI instead.
+      notifier.show.title = review.showTitle.isEmpty
+          ? notifier.show.title
+          : review.showTitle;
+
       final updatedVideos = notifier.show is Movie
           ? [(notifier.show as Movie).video]
           : (notifier.show as Series).allVideos;
@@ -477,8 +487,34 @@ class _MainNodeState extends ConsumerState<MainNode> {
         ),
       );
     } finally {
-      if (mounted) setState(() => _identifying = false);
+      if (mounted) setState(() => _identifyingProvider = null);
     }
+  }
+
+  UserProfile _profileForAi(
+    AiProvider provider,
+    UserProfile currentProfile,
+    bool isMovie,
+  ) {
+    final name = switch (provider) {
+      AiProvider.gemini => 'Gemini',
+      AiProvider.openAi => 'OpenAI',
+    };
+    final profiles = AppData.profiles.items;
+    final existing = profiles.values.where((profile) => profile.name == name);
+    if (existing.isNotEmpty) return existing.first;
+
+    final profile = currentProfile.copyWith(
+      name: name,
+      isDefault: false,
+      videoTitleFormat: currentProfile.videoTitleFormat.isNotEmpty
+          ? currentProfile.videoTitleFormat
+          : isMovie
+          ? '%show_title%'
+          : '%show_title% - Sseason_number%Eepisode_number% - episode_title%',
+    );
+    AppData.profiles.addNew(profile);
+    return profile;
   }
 
   @override
@@ -563,29 +599,26 @@ class _MainNodeState extends ConsumerState<MainNode> {
             children: [
               for (final provider in AiProvider.values)
                 Button(
-                  onPressed: _identifying
+                  onPressed: _identifyingProvider != null
                       ? null
                       : () => _identifyWithAi(notifier, provider),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (_identifying) ...[
+                      if (_identifyingProvider == provider)
                         const SizedBox(
                           width: 16,
                           height: 16,
                           child: ProgressRing(strokeWidth: 2),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(l10n.identifyingFiles),
-                      ] else ...[
+                        )
+                      else
                         const Icon(FluentIcons.robot),
-                        const SizedBox(width: 8),
-                        Text(
-                          provider == AiProvider.gemini
-                              ? l10n.identifyWithGemini
-                              : l10n.identifyWithOpenAi,
-                        ),
-                      ],
+                      const SizedBox(width: 8),
+                      Text(
+                        provider == AiProvider.gemini
+                            ? l10n.identifyWithGemini
+                            : l10n.identifyWithOpenAi,
+                      ),
                     ],
                   ),
                 ),

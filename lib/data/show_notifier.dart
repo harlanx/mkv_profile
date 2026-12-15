@@ -229,9 +229,37 @@ class ShowNotifier extends InputBasic with ChangeNotifier {
     return ShowNotifier(show ?? this.show, profile ?? this.profile);
   }
 
-  void updateProfile(UserProfile profile) {
+  void updateProfile(
+    UserProfile profile, {
+    bool preserveTrackSettings = false,
+  }) {
+    final trackStates = <TrackProperties, _TrackSettings>{};
+    if (preserveTrackSettings) {
+      final videos = show is Movie
+          ? [(show as Movie).video]
+          : (show as Series).allVideos;
+      for (final video in videos) {
+        for (final track in [...video.audios, ...video.subtitles]) {
+          trackStates[track] = _TrackSettings(
+            include: track.include,
+            flags: {
+              for (final entry in track.flags.entries)
+                entry.key: entry.value.value,
+            },
+          );
+        }
+      }
+    }
+
     this.profile = profile;
     _previewProfile();
+    for (final entry in trackStates.entries) {
+      entry.key.include = entry.value.include;
+      for (final flag in entry.value.flags.entries) {
+        entry.key.flags[flag.key]?.value = flag.value;
+      }
+    }
+    if (preserveTrackSettings) sortTracks();
     notifyListeners();
   }
 
@@ -242,6 +270,13 @@ class ShowNotifier extends InputBasic with ChangeNotifier {
   void removeFromExpanded(String path) {
     expandedNodes.remove(path);
   }
+}
+
+class _TrackSettings {
+  const _TrackSettings({required this.include, required this.flags});
+
+  final bool include;
+  final Map<String, bool> flags;
 }
 
 class ShowListNotifier extends ChangeNotifier {

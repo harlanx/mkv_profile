@@ -1028,7 +1028,7 @@ abstract class AppLocalizations {
   /// No description provided for @identifyWithGemini.
   ///
   /// In en, this message translates to:
-  /// **'Suggest identification with Gemini'**
+  /// **'Identify with Gemini'**
   String get identifyWithGemini;
 
   /// No description provided for @reviewGeminiSuggestions.
@@ -1130,7 +1130,7 @@ abstract class AppLocalizations {
   /// No description provided for @identifyWithOpenAi.
   ///
   /// In en, this message translates to:
-  /// **'Suggest identification with OpenAI'**
+  /// **'Identify with OpenAI'**
   String get identifyWithOpenAi;
 
   /// No description provided for @openAiKeyRequired.

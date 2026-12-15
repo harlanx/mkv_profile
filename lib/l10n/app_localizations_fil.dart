@@ -558,7 +558,7 @@ class AppLocalizationsFil extends AppLocalizations {
   String get apiKeyRemoved => 'Inalis na ang API key.';
 
   @override
-  String get identifyWithGemini => 'Magmungkahi ng pagkilala gamit ang Gemini';
+  String get identifyWithGemini => 'Kilalanin gamit ang Gemini';
 
   @override
   String get reviewGeminiSuggestions => 'Suriin ang mga mungkahi ng Gemini';
@@ -614,7 +614,7 @@ class AppLocalizationsFil extends AppLocalizations {
   String get getOpenAiApiKey => 'Kumuha ng key sa OpenAI platform';
 
   @override
-  String get identifyWithOpenAi => 'Magmungkahi ng pagkilala gamit ang OpenAI';
+  String get identifyWithOpenAi => 'Kilalanin gamit ang OpenAI';
 
   @override
   String get openAiKeyRequired =>

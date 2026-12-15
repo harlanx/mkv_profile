@@ -12,7 +12,10 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return ScaffoldPage.scrollable(
-      key: const PageStorageKey('Settings'),
+      // Keep the page's widget identity without making this key part of the
+      // PageStorage path shared by the ListView and its expanders. Expanders
+      // store bools in PageStorage, while the ListView stores a double offset.
+      key: const ValueKey('Settings'),
       padding: const EdgeInsets.symmetric(horizontal: 25),
       header: PageHeader(title: Text(l10n.settings)),
       children: const [

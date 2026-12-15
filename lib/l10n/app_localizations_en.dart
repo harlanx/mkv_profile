@@ -551,7 +551,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get apiKeyRemoved => 'API key removed.';
 
   @override
-  String get identifyWithGemini => 'Suggest identification with Gemini';
+  String get identifyWithGemini => 'Identify with Gemini';
 
   @override
   String get reviewGeminiSuggestions => 'Review Gemini suggestions';
@@ -607,7 +607,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get getOpenAiApiKey => 'Get a key from the OpenAI platform';
 
   @override
-  String get identifyWithOpenAi => 'Suggest identification with OpenAI';
+  String get identifyWithOpenAi => 'Identify with OpenAI';
 
   @override
   String get openAiKeyRequired =>
