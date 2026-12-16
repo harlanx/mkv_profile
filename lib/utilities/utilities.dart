@@ -20,6 +20,8 @@ export 'similarity_algorithms.dart';
 export 'custom_widgets/custom_widgets.dart';
 export 'custom_fluent_localizations/custom_fluent_localizations.dart';
 
+const _updateRequestTimeout = Duration(seconds: 15);
+
 class Utilities {
   static List<AutoSuggestBoxItem<LanguageCode>> searchSorter(
     String text,
@@ -45,31 +47,54 @@ class Utilities {
   static Future<AppUpdate?> checkVersion() async {
     final url = Uri.https(
       'api.github.com',
-      'repos/harlanx/mkv_profile/releases',
+      'repos/harlanx/mkv_profile/releases/latest',
     );
-    final response = await http.get(url);
-
-    final modifiersUpdate = await _checkTextModifiersUpdate();
-    final patternsUpdate = await _checkScanningPatternsUpdate();
-
-    if (response.statusCode == 200) {
-      final List<dynamic> json = jsonDecode(response.body);
-      final Map<String, dynamic> latestData = json.first;
-      final currentVersion = Version.parse(AppData.appInfo.version);
-      final latestVersion = Version.parse(
-        latestData['tag_name'].replaceAll('v', ''),
-      );
-
-      return AppUpdate(
-        isOutdated: latestVersion > currentVersion,
-        info: latestData,
-        isModifiersOutdated: modifiersUpdate.key,
-        modifiersInfo: modifiersUpdate.value ?? '',
-        isPatternsOutdated: patternsUpdate.key,
-        patternsInfo: patternsUpdate.value ?? '',
-      );
+    http.Response? response;
+    try {
+      response = await http.get(url).timeout(_updateRequestTimeout);
+    } on Object catch (error) {
+      debugPrint('Could not check the latest app release: $error');
     }
-    return null;
+
+    MapEntry<bool, String?> modifiersUpdate;
+    try {
+      modifiersUpdate = await _checkTextModifiersUpdate();
+    } on Object catch (error) {
+      debugPrint('Could not check text modifier updates: $error');
+      modifiersUpdate = const MapEntry(false, null);
+    }
+
+    MapEntry<bool, String?> patternsUpdate;
+    try {
+      patternsUpdate = await _checkScanningPatternsUpdate();
+    } on Object catch (error) {
+      debugPrint('Could not check scanning pattern updates: $error');
+      patternsUpdate = const MapEntry(false, null);
+    }
+
+    Map<String, dynamic>? latestData;
+    var isOutdated = false;
+    if (response != null && response.statusCode == 200) {
+      latestData = jsonDecode(response.body) as Map<String, dynamic>;
+      final currentVersion = Version.parse(AppData.appInfo.version);
+      final tagName = latestData['tag_name'] as String;
+      final latestVersion = Version.parse(
+        tagName.startsWith('v') ? tagName.substring(1) : tagName,
+      );
+      isOutdated = latestVersion > currentVersion;
+    }
+
+    if (latestData == null && !modifiersUpdate.key && !patternsUpdate.key) {
+      return null;
+    }
+    return AppUpdate(
+      isOutdated: isOutdated,
+      info: latestData ?? const {},
+      isModifiersOutdated: modifiersUpdate.key,
+      modifiersInfo: modifiersUpdate.value ?? '',
+      isPatternsOutdated: patternsUpdate.key,
+      patternsInfo: patternsUpdate.value ?? '',
+    );
   }
 
   static Future<MapEntry<bool, String?>> _checkTextModifiersUpdate() async {
@@ -81,23 +106,23 @@ class Utilities {
       latestModifiers = jsonEncode(jsonDecode(file));
     } else {
       final url = Uri.https(
-        'api.github.com',
-        'repos/harlanx/mkv_profile/contents/default_modifiers.json',
+        'raw.githubusercontent.com',
+        'harlanx/mkv_profile/main/default_modifiers.json',
       );
-      final response = await http.get(
-        url,
-        headers: {
-          HttpHeaders.acceptHeader: 'application/vnd.github.VERSION.raw',
-        },
-      );
+      final response = await http.get(url).timeout(_updateRequestTimeout);
       if (response.statusCode == 200) {
         // Re-encoding to remove any formatting (compact)
         latestModifiers = jsonEncode(jsonDecode(response.body));
       }
     }
     final currentModifiers = jsonEncode(AppData.profiles.items[1]!.modifiers);
-    //print(latestModifiers == currentModifiers);
-    if (latestModifiers.isNotEmpty && (latestModifiers != currentModifiers)) {
+    final modifiersDiffer =
+        latestModifiers.isNotEmpty &&
+        !const DeepCollectionEquality().equals(
+          jsonDecode(latestModifiers),
+          jsonDecode(currentModifiers),
+        );
+    if (modifiersDiffer) {
       return MapEntry(true, latestModifiers);
     }
     return const MapEntry(false, null);
@@ -112,23 +137,23 @@ class Utilities {
       latestPatterns = jsonEncode(jsonDecode(file));
     } else {
       final url = Uri.https(
-        'api.github.com',
-        'repos/harlanx/mkv_profile/contents/default_patterns.json',
+        'raw.githubusercontent.com',
+        'harlanx/mkv_profile/main/default_patterns.json',
       );
-      final response = await http.get(
-        url,
-        headers: {
-          HttpHeaders.acceptHeader: 'application/vnd.github.VERSION.raw',
-        },
-      );
+      final response = await http.get(url).timeout(_updateRequestTimeout);
       if (response.statusCode == 200) {
         // Re-encoding to remove any formatting (compact)
         latestPatterns = jsonEncode(jsonDecode(response.body));
       }
     }
     final currentPatterns = jsonEncode(AppData.appSettings.scanningPatterns);
-    //print(latestPatterns == currentPatterns);
-    if (latestPatterns.isNotEmpty && (latestPatterns != currentPatterns)) {
+    final patternsDiffer =
+        latestPatterns.isNotEmpty &&
+        !const DeepCollectionEquality().equals(
+          jsonDecode(latestPatterns),
+          jsonDecode(currentPatterns),
+        );
+    if (patternsDiffer) {
       return MapEntry(true, latestPatterns);
     }
     return const MapEntry(false, null);

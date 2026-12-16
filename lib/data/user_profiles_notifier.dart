@@ -140,6 +140,16 @@ class UserProfilesNotifier extends ChangeNotifier {
         );
       }
       for (final profile in importedProfiles) {
+        // Protected profiles are managed by the app and are never imported.
+        if (profile.isDefault || profile.aiProvider.isNotEmpty) continue;
+
+        // Profile IDs 0–2 are reserved for the built-in profiles. Imported
+        // profiles reusing those IDs must not replace them.
+        if (profile.id < 3 ||
+            (_items[profile.id] != null &&
+                _isProtectedProfile(_items[profile.id]!))) {
+          profile.update(id: _nextProfileId());
+        }
         _items[profile.id] = profile;
       }
     }
@@ -148,10 +158,10 @@ class UserProfilesNotifier extends ChangeNotifier {
   }
 
   Future<void> export(String path) async {
-    // Exclude default profiles.
+    // Exclude defaults and other app-managed profiles that cannot be deleted.
     final toBeSaved = <UserProfile>[
       for (final item in _items.values)
-        if (!item.isDefault) item,
+        if (!_isProtectedProfile(item)) item,
     ];
     final jsonString = jsonEncode(toBeSaved);
     await File(path).writeAsString(jsonString);
@@ -165,10 +175,7 @@ class UserProfilesNotifier extends ChangeNotifier {
   }
 
   int addNew(UserProfile profile) {
-    var id = 3;
-    while (_items.containsKey(id)) {
-      id++;
-    }
+    final id = _nextProfileId();
     profile.update(id: id, isDefault: false);
     _items[id] = profile;
     notifyListeners();
@@ -176,10 +183,22 @@ class UserProfilesNotifier extends ChangeNotifier {
   }
 
   void remove(int id) {
-    if (_items[id]?.aiProvider.isNotEmpty == true) return;
+    final profile = _items[id];
+    if (profile == null || _isProtectedProfile(profile)) return;
     _items.remove(id);
     notifyListeners();
   }
+
+  int _nextProfileId() {
+    var id = 3;
+    while (_items.containsKey(id)) {
+      id++;
+    }
+    return id;
+  }
+
+  bool _isProtectedProfile(UserProfile profile) =>
+      profile.isDefault || profile.aiProvider.isNotEmpty || profile.id < 3;
 
   void updateDefaultModifiers(String json) {
     final List<dynamic> jsonList = jsonDecode(json);
