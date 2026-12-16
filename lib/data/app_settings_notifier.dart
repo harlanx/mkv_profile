@@ -1,7 +1,8 @@
 import 'package:fluent_ui/fluent_ui.dart';
 
-import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:system_theme/system_theme.dart';
+
+import 'windows_accent_palette.dart';
 
 import '../data/app_data.dart';
 import '../models/models.dart';
@@ -258,26 +259,13 @@ class AppSettingsNotifier extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The color algorithm for Windows' accent is not made for public.
-  ///
-  /// See discussion here:
-  /// https://github.com/MicrosoftDocs/windows-dev-docs/issues/1673
-  ///
-  /// So when set to custom, we'll just have to rely on flex_color_scheme package
-  /// and few modifications to approximately match it.
+  /// Returns the selected custom color as a Windows-style accent ramp.
   AccentColor get accentColor {
     if (accentMode == AccentMode.system) {
       return _systemAccent;
     }
-    return _customAccentFor(_effectiveBrightness);
+    return _customAccentFor();
   }
-
-  Brightness get _effectiveBrightness => switch (themeMode) {
-    ThemeMode.light => Brightness.light,
-    ThemeMode.dark => Brightness.dark,
-    ThemeMode.system =>
-      WidgetsBinding.instance.platformDispatcher.platformBrightness,
-  };
 
   late AccentColor _systemAccent;
 
@@ -293,40 +281,8 @@ class AppSettingsNotifier extends ChangeNotifier {
     });
   }
 
-  AccentColor _customAccentFor(Brightness brightness) {
-    // You can create schemes using SeedColorScheme.fromSeeds or FlexSchemeColor.from
-    // but they generate very different schemes.
-    // Prefer SeedColorScheme because it provides more color options.
-    final colorScheme = SeedColorScheme.fromSeeds(
-      primaryKey: customAccent,
-      tones: FlexTones.vivid(brightness),
-    );
-
-    final tones = FlexCorePalette.fromSeeds(
-      primary: colorScheme.primary.toARGB32(),
-    ).primary;
-    final lighter = HSLColor.fromColor(Color(tones.get(60)));
-    final isThemeDark = brightness == Brightness.dark;
-    final isLighterSpec = lighter.hue >= 39.0 && lighter.hue <= 194;
-    final higherSpecColor = HSLColor.fromColor(Color(tones.get(60)))
-        .withSaturation(1.0)
-        .withLightness(0.65);
-    final lowerSpecColor = HSLColor.fromColor(Color(tones.get(60)))
-        .withSaturation(1.0)
-        .withLightness(0.55);
-    final newLighter = (isThemeDark && isLighterSpec)
-        ? lowerSpecColor.toColor()
-        : higherSpecColor.toColor();
-
-    return AccentColor.swatch({
-      'darkest': Color(tones.get(10)),
-      'darker': Color(tones.get(20)),
-      'dark': Color(tones.get(40)),
-      'normal': customAccent,
-      'light': Color(tones.get(50)),
-      'lighter': newLighter,
-      'lightest': Color(tones.get(70)),
-    });
+  AccentColor _customAccentFor() {
+    return WindowsAccentPalette.fromColor(customAccent).toFluentAccentColor();
   }
 
   FluentThemeData get lightTheme => _buildTheme(Brightness.light);
@@ -338,7 +294,7 @@ class AppSettingsNotifier extends ChangeNotifier {
       brightness: brightness,
       accentColor: accentMode == AccentMode.system
           ? accentColor
-          : _customAccentFor(brightness),
+          : _customAccentFor(),
       visualDensity: VisualDensity.standard,
       tooltipTheme: const TooltipThemeData(
         padding: EdgeInsets.all(8),
